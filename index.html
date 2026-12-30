@@ -1,0 +1,3250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b1220">
+<meta name="description" content="Pizarra Táctica Profesional de Fútbol — Diseña formaciones, jugadas animadas, video 3D, nóminas, convocatorias y exportaciones en PNG, PDF y Excel.">
+<meta property="og:title" content="Pizarra Táctica Pro">
+<meta property="og:description" content="Aplicación web profesional para entrenadores de fútbol: pizarra 2D/3D, animaciones, nóminas y exportación.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1220'/%3E%3Crect x='8' y='12' width='48' height='40' rx='4' fill='%23166534' stroke='%23e2e8f0' stroke-width='2.5'/%3E%3Cline x1='32' y1='12' x2='32' y2='52' stroke='%23e2e8f0' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='7' fill='none' stroke='%23e2e8f0' stroke-width='2'/%3E%3Ccircle cx='21' cy='26' r='3.5' fill='%23e11d48' stroke='%23fff' stroke-width='1'/%3E%3Ccircle cx='43' cy='38' r='3.5' fill='%232563eb' stroke='%23fff' stroke-width='1'/%3E%3Ccircle cx='32' cy='32' r='2.5' fill='%23fff'/%3E%3C/svg%3E">
+<title>Pizarra Táctica Pro</title>
+<style>
+  :root{
+    --bg:#070d18; --panel:#0f172a; --panel2:#0b1220;
+    --surface:rgba(15,23,42,.82); --surface-solid:#111c33;
+    --border:#1e2b47; --border-light:#2d4066;
+    --text:#e6edf7; --muted:#8fa3c0;
+    --accent:#22c55e; --accent-hover:#16a34a; --accent-glow:rgba(34,197,94,.28);
+    --accent2:#0ea5e9;
+    --sidebar-w:340px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%; margin:0; overflow:hidden; overscroll-behavior:none;}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Inter",sans-serif;
+    background:var(--bg); color:var(--text);
+    -webkit-user-select:none; user-select:none;
+    touch-action:manipulation;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{
+    display:flex; height:100vh; height:100dvh; width:100vw;
+    overflow:hidden; position:relative;
+  }
+
+  /* ---------- SIDEBAR ---------- */
+  #sidebar{
+    width:var(--sidebar-w); flex:0 0 var(--sidebar-w);
+    background:linear-gradient(180deg,#0d1528 0%,#090f1d 100%);
+    border-right:1px solid var(--border);
+    overflow-y:auto; overflow-x:hidden; padding:14px;
+    padding-left:calc(14px + var(--safe-left));
+    padding-bottom:calc(32px + var(--safe-bottom));
+    scrollbar-width:thin;
+    transition:margin-left .28s cubic-bezier(.22,.61,.36,1), transform .28s cubic-bezier(.22,.61,.36,1);
+    -webkit-overflow-scrolling:touch;
+  }
+  #sidebar.collapsed{margin-left:calc(-1 * var(--sidebar-w));}
+  #sidebar::-webkit-scrollbar{width:5px;}
+  #sidebar::-webkit-scrollbar-thumb{background:#2b3c60; border-radius:5px;}
+
+  .brand{
+    display:flex; align-items:center; gap:10px;
+    padding:4px 0 12px 0; margin-bottom:12px;
+    border-bottom:1px solid var(--border);
+  }
+  .brand-logo{
+    width:32px; height:32px; border-radius:9px;
+    background:linear-gradient(135deg,#22c55e,#15803d);
+    display:flex; align-items:center; justify-content:center;
+    font-size:17px; box-shadow:0 4px 14px var(--accent-glow); flex-shrink:0;
+  }
+  .brand-text{flex:1; min-width:0;}
+  .brand h1{font-size:14.5px; margin:0; font-weight:800; letter-spacing:-.2px; color:#f1f5f9;}
+  .brand .ver{font-size:9.5px; font-weight:700; color:var(--accent); letter-spacing:.6px; text-transform:uppercase;}
+
+  .tabs{
+    display:flex; gap:3px; margin-bottom:12px;
+    background:rgba(7,13,24,.8); padding:4px; border-radius:10px;
+    border:1px solid var(--border); flex-wrap:wrap;
+  }
+  .tabs button{
+    flex:1 1 0; min-width:48px; padding:7px 4px; border-radius:7px; border:none;
+    background:transparent; color:var(--muted); font-size:10.5px; font-weight:700;
+    cursor:pointer; min-height:36px; transition:.18s ease;
+  }
+  .tabs button:hover{color:#e2e8f0; background:rgba(255,255,255,.04);}
+  .tabs button.active{
+    background:linear-gradient(135deg,#22c55e,#16a34a);
+    color:#031a0c; box-shadow:0 2px 10px var(--accent-glow);
+  }
+
+  .panel{display:none; animation:panelFade .2s ease;}
+  .panel.active{display:block;}
+  @keyframes panelFade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+
+  .sec{
+    margin-bottom:12px; padding:10px;
+    background:rgba(17,28,51,.55); border:1px solid rgba(30,43,71,.85);
+    border-radius:11px;
+  }
+  .sec h2{
+    font-size:9.5px; text-transform:uppercase; letter-spacing:1.1px;
+    color:var(--muted); margin:0 0 8px 0; font-weight:800;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+
+  .row{display:flex; align-items:center; gap:7px; margin-bottom:7px; font-size:12px; color:#cfe0f5;}
+  .row:last-child{margin-bottom:0;}
+  .row label{flex:0 0 auto; min-width:74px; font-size:11px; color:#b8c7dc; font-weight:600;}
+  .row input[type="text"], .row input[type="number"], .row select{
+    flex:1; background:#0b1324; color:var(--text);
+    border:1px solid #243554; border-radius:7px;
+    padding:7px 9px; font-size:12px; outline:none; min-width:0; min-height:36px;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .row input:focus, .row select:focus{border-color:var(--accent2); box-shadow:0 0 0 2px rgba(14,165,233,.18);}
+  .row input[type="color"]{width:44px; height:32px; padding:1px; border:1px solid #2b3f63; border-radius:6px; background:#0b1324; cursor:pointer;}
+  .row input[type="range"]{flex:1; accent-color:var(--accent); height:4px; min-height:30px; cursor:pointer;}
+  .row input[type="checkbox"]{accent-color:var(--accent); width:17px; height:17px; flex-shrink:0; cursor:pointer;}
+  .row.check{cursor:pointer;}
+
+  .btn{
+    background:#16233d; color:#dbe7f7; border:1px solid #26395c;
+    padding:9px 10px; border-radius:8px; font-size:11.5px; font-weight:650;
+    cursor:pointer; transition:.15s ease; min-height:38px;
+    display:flex; align-items:center; justify-content:center; gap:5px;
+  }
+  .btn:hover{background:#1d2e4f; border-color:#354d7a; transform:translateY(-1px);}
+  .btn:active{transform:scale(.97);}
+  .btn.primary{
+    background:linear-gradient(135deg,#22c55e,#16a34a);
+    border-color:#22c55e; color:#031a0c; font-weight:750;
+    box-shadow:0 3px 12px rgba(34,197,94,.22);
+  }
+  .btn.primary:hover{background:linear-gradient(135deg,#34d399,#16a34a); box-shadow:0 4px 16px rgba(34,197,94,.32);}
+  .btn.info{
+    background:linear-gradient(135deg,#0ea5e9,#0284c7);
+    border-color:#0ea5e9; color:#fff; font-weight:750;
+    box-shadow:0 3px 12px rgba(14,165,233,.22);
+  }
+  .btn.info:hover{background:linear-gradient(135deg,#38bdf8,#0284c7);}
+  .btn.small{padding:6px 9px; font-size:10.5px; min-height:32px;}
+  .btn.danger{background:#3b0d1f; border-color:#dc2626; color:#fb7185;}
+
+  .btn-grid{display:grid; grid-template-columns:1fr 1fr; gap:6px;}
+  .btn-grid .full{grid-column:1/-1;}
+
+  .team-tabs{display:flex; gap:4px; margin-bottom:10px;}
+  .team-tabs button{
+    flex:1; padding:8px 4px; border-radius:7px; border:1px solid #223252;
+    background:#0c1426; color:var(--muted); font-size:11px; font-weight:700;
+    cursor:pointer; min-height:36px; transition:.15s;
+  }
+  .team-tabs button:hover{color:#e2e8f0; border-color:#354d7a;}
+  .team-tabs button.active{
+    background:linear-gradient(135deg,#22c55e,#16a34a);
+    border-color:#22c55e; color:#031a0c;
+  }
+
+  .search{
+    width:100%; background:#0b1324; color:var(--text);
+    border:1px solid #243554; border-radius:7px;
+    padding:8px 10px; font-size:12px; outline:none; margin-bottom:7px; min-height:36px;
+  }
+  .search:focus{border-color:var(--accent2); box-shadow:0 0 0 2px rgba(14,165,233,.18);}
+
+  .list{
+    max-height:220px; overflow-y:auto; border:1px solid #1a2742;
+    border-radius:8px; background:#090f1d; padding:4px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .list::-webkit-scrollbar{width:5px;}
+  .list::-webkit-scrollbar-thumb{background:#2b3c60; border-radius:5px;}
+
+  .p-row{
+    display:flex; align-items:center; gap:7px; padding:6px 8px;
+    border-radius:7px; margin-bottom:3px; background:#101a2f;
+    font-size:12px; min-height:42px; transition:.12s;
+  }
+  .p-row:hover{background:#182745;}
+  .p-row.clickable{cursor:pointer;}
+  .p-row .num{width:26px; height:26px; border-radius:50%; background:#1e2f4f; color:#e2e8f0; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; flex-shrink:0;}
+  .p-row .info{flex:1; min-width:0;}
+  .p-row .nm{font-weight:700; color:#f1f5f9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .p-row .ps{font-size:9.5px; color:var(--muted);}
+  .p-row .tag{font-size:9px; font-weight:700; padding:2px 5px; border-radius:4px; background:#1e2b47; color:#8fa3c0; text-transform:uppercase; flex-shrink:0;}
+  .p-row .tag.gk{background:#5c3a00; color:#fbbf24;}
+  .p-row .tag.def{background:#0d2c47; color:#38bdf8;}
+  .p-row .tag.mid{background:#14331f; color:#4ade80;}
+  .p-row .tag.fwd{background:#3b0d1f; color:#fb7185;}
+  .p-row .status{font-size:9px; font-weight:800; padding:2px 5px; border-radius:4px; text-transform:uppercase; flex-shrink:0;}
+  .p-row .status.titular{background:#14331f; color:#4ade80;}
+  .p-row .status.suplente{background:#1e2b47; color:#8fa3c0;}
+  .p-row .status.baja{background:#3b0d1f; color:#fb7185;}
+  .p-row button{border:none; background:transparent; color:#8fa3c0; cursor:pointer; font-size:15px; padding:5px 7px; border-radius:5px; min-width:32px; min-height:32px;}
+  .p-row button:hover{background:#223458; color:#fff;}
+  .p-row button.on{color:#4ade80;}
+
+  .empty{padding:14px; text-align:center; color:var(--muted); font-size:11px;}
+
+  .logo-box{width:44px; height:44px; border-radius:8px; background:#0b1324; border:1px solid #253451; display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0;}
+  .logo-box img{max-width:100%; max-height:100%; object-fit:contain;}
+  .logo-box .ph{font-size:8px; color:var(--muted); text-align:center;}
+
+  .proj-grid{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;}
+  .proj-card{
+    background:#0c1426; border:1px solid #223252; border-radius:9px;
+    padding:9px; cursor:pointer; position:relative; min-height:54px; transition:.15s;
+  }
+  .proj-card:hover{border-color:#3b5587; background:#121f38;}
+  .proj-card.active{border-color:#22c55e; background:rgba(34,197,94,.08); box-shadow:0 0 0 1px rgba(34,197,94,.25);}
+  .proj-card .pn{font-size:11px; font-weight:750; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-right:22px;}
+  .proj-card .pd{font-size:9px; color:var(--muted); margin-top:3px;}
+  .proj-card .del{position:absolute; top:5px; right:5px; width:20px; height:20px; border-radius:5px; border:none; background:#1e2b47; color:#8fa3c0; font-size:10px; cursor:pointer;}
+  .proj-card .del:hover{background:#3b0d1f; color:#fb7185;}
+
+  /* ---------- MAIN / BOARD ---------- */
+  #main{flex:1; min-width:0; display:flex; flex-direction:column; overflow:hidden; position:relative;}
+
+  #menuToggle, #helpBtn{
+    position:fixed; top:calc(10px + var(--safe-top)); z-index:90;
+    width:42px; height:42px; border-radius:11px;
+    background:rgba(13,21,38,.86); backdrop-filter:blur(10px);
+    border:1px solid rgba(53,77,122,.6); color:#f1f5f9;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.45); transition:.15s;
+  }
+  #menuToggle{left:calc(10px + var(--safe-left)); font-size:19px;}
+  #helpBtn{right:calc(10px + var(--safe-right)); font-size:17px; font-weight:800;}
+  #menuToggle:hover, #helpBtn:hover{background:#1c2d4d; border-color:#4f6fa8; transform:translateY(-1px);}
+
+  /* Floating Top HUD */
+  #topHud{
+    position:absolute; top:calc(10px + var(--safe-top)); left:50%; transform:translateX(-50%);
+    z-index:35; pointer-events:none;
+    display:flex; align-items:center; gap:8px;
+    padding:6px 14px; border-radius:999px;
+    background:rgba(10,17,32,.78); backdrop-filter:blur(12px);
+    border:1px solid rgba(53,77,122,.45);
+    box-shadow:0 6px 20px rgba(0,0,0,.4);
+    font-size:11.5px; color:#dce7f7; font-weight:650;
+    max-width:calc(100% - 130px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  #topHud .dot{width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--accent); flex-shrink:0;}
+  #topHud .sep{width:1px; height:12px; background:rgba(143,163,192,.35); flex-shrink:0;}
+  #topHud .hud-tool{color:#4ade80; font-weight:750;}
+
+  #boardWrap{
+    flex:1; min-height:0; position:relative;
+    background:radial-gradient(ellipse at 50% 25%, #162647 0%, #09101f 62%, #060b14 100%);
+    padding:10px;
+  }
+  #board{
+    width:100%; height:100%; display:block;
+    touch-action:none; user-select:none; border-radius:12px;
+    box-shadow:0 16px 48px rgba(0,0,0,.62), 0 0 0 1px rgba(255,255,255,.04);
+    -webkit-user-select:none;
+  }
+  #board.drawing{cursor:crosshair;}
+  #board.grabbing{cursor:grabbing;}
+  #board.panning{cursor:grab;}
+  .player{cursor:grab;}
+  .player:active{cursor:grabbing;}
+  .ball{cursor:grab;}
+  .ball:active{cursor:grabbing;}
+
+  /* Zoom Controls */
+  .zoom-ctrl{
+    position:absolute; bottom:16px; right:16px;
+    display:flex; flex-direction:column; align-items:center; gap:4px; z-index:30;
+  }
+  .zoom-ctrl button{
+    width:38px; height:38px; border-radius:9px;
+    background:rgba(13,21,38,.88); backdrop-filter:blur(8px);
+    border:1px solid rgba(53,77,122,.55); color:#e2e8f0;
+    cursor:pointer; font-size:16px; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 4px 12px rgba(0,0,0,.35); transition:.15s;
+  }
+  .zoom-ctrl button:hover{background:#1c2d4d; border-color:#4f6fa8;}
+  #zoomPct{
+    font-size:9.5px; font-weight:800; color:#9fb3cf;
+    background:rgba(13,21,38,.85); border:1px solid rgba(30,43,71,.8);
+    padding:2px 6px; border-radius:6px; min-width:38px; text-align:center;
+  }
+
+  /* ---------- PALETTE ---------- */
+  #palette{
+    flex:0 0 auto;
+    background:linear-gradient(180deg,#0f172a,#0a1120);
+    border-top:1px solid var(--border);
+    padding:8px 12px; padding-bottom:calc(8px + var(--safe-bottom));
+    display:flex; gap:8px; align-items:center;
+    overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; scrollbar-width:thin;
+  }
+  #palette::-webkit-scrollbar{height:4px;}
+  #palette::-webkit-scrollbar-thumb{background:#2b3c60; border-radius:4px;}
+  .pal-group{display:flex; gap:4px; align-items:center; flex-shrink:0;}
+  .pal-sep{width:1px; height:32px; background:var(--border); margin:0 4px; flex-shrink:0;}
+
+  .tool{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    width:52px; height:52px; border-radius:10px; cursor:pointer;
+    background:#142038; border:1px solid #223252; color:var(--muted);
+    font-size:8.5px; font-weight:650; gap:2px; flex-shrink:0; transition:.15s;
+  }
+  .tool:hover{background:#1c2d4f; color:#f1f5f9; border-color:#354d7a; transform:translateY(-1px);}
+  .tool:active{transform:scale(.95);}
+  .tool.active{
+    background:linear-gradient(135deg,#22c55e,#16a34a);
+    border-color:#22c55e; color:#031a0c;
+    box-shadow:0 4px 14px var(--accent-glow);
+  }
+  .tool .ic{font-size:17px; line-height:1;}
+  .tool.active .ic{color:#031a0c;}
+
+  .undo-tool{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    width:52px; height:52px; border-radius:10px; cursor:pointer;
+    background:#142038; border:1px solid #223252; color:#dce7f7;
+    font-size:8.5px; font-weight:700; gap:2px; flex-shrink:0; transition:.15s;
+  }
+  .undo-tool:hover:not(:disabled){background:#1c2d4f; color:#fff; border-color:#354d7a;}
+  .undo-tool:active:not(:disabled){transform:scale(.95);}
+  .undo-tool:disabled{opacity:.35; cursor:not-allowed;}
+  .undo-tool .ic{font-size:18px; line-height:1;}
+
+  .sw{width:29px; height:29px; border-radius:8px; cursor:pointer; border:2px solid rgba(255,255,255,.12); flex-shrink:0; transition:.15s;}
+  .sw:hover{transform:scale(1.12);}
+  .sw.active{border-color:#fff; box-shadow:0 0 0 2px rgba(34,197,94,.45);}
+
+  .pal-slider{display:flex; align-items:center; gap:6px; font-size:10px; color:var(--muted); flex-shrink:0;}
+  .pal-slider input{width:76px; accent-color:var(--accent); height:4px; cursor:pointer;}
+  .pal-slider .val{color:#f1f5f9; font-weight:750; min-width:18px; text-align:right;}
+
+  .style-btns{display:flex; gap:3px; flex-shrink:0;}
+  .style-btns button{
+    padding:7px 9px; border-radius:7px; border:1px solid #223252;
+    background:#142038; color:var(--muted); font-size:10px; font-weight:700;
+    cursor:pointer; min-height:38px; min-width:44px; transition:.15s;
+  }
+  .style-btns button:hover{color:#f1f5f9; border-color:#354d7a;}
+  .style-btns button.active{
+    background:linear-gradient(135deg,#22c55e,#16a34a);
+    border-color:#22c55e; color:#031a0c;
+  }
+
+  /* ---------- ANIM BAR ---------- */
+  #animBar{
+    position:absolute; bottom:68px; left:50%; transform:translateX(-50%);
+    background:rgba(12,19,35,.94); backdrop-filter:blur(12px);
+    border:1px solid rgba(53,77,122,.6); border-radius:14px;
+    padding:8px 12px; display:none; align-items:center; gap:7px; z-index:40;
+    box-shadow:0 10px 30px rgba(0,0,0,.6); max-width:95%;
+  }
+  #animBar.show{display:flex;}
+  #animBar button{width:36px; height:36px; border-radius:8px; background:#16233d; color:#e2e8f0; border:1px solid #26395c; cursor:pointer; font-size:14px; flex-shrink:0;}
+  #animBar button.primary{background:#22c55e; border-color:#22c55e; color:#031a0c;}
+  #animBar .info{font-size:11px; color:#f1f5f9; font-weight:750; min-width:48px; text-align:center; flex-shrink:0;}
+  #animBar input{width:90px; accent-color:#22c55e; flex-shrink:0;}
+
+  /* ---------- TOAST NOTIFICATIONS ---------- */
+  #toastContainer{
+    position:fixed; bottom:calc(78px + var(--safe-bottom)); left:50%; transform:translateX(-50%);
+    z-index:300; display:flex; flex-direction:column; gap:6px; align-items:center; pointer-events:none;
+  }
+  .toast{
+    background:rgba(15,23,42,.95); backdrop-filter:blur(12px);
+    border:1px solid #2d4066; border-left:3px solid var(--accent);
+    color:#f1f5f9; padding:9px 14px; border-radius:10px;
+    font-size:12px; font-weight:650;
+    box-shadow:0 10px 28px rgba(0,0,0,.55);
+    animation:toastIn .22s ease, toastOut .25s ease 2.6s forwards;
+    max-width:90vw; text-align:center;
+  }
+  .toast.err{border-left-color:#ef4444;}
+  .toast.info{border-left-color:#0ea5e9;}
+  @keyframes toastIn{from{opacity:0; transform:translateY(10px) scale(.96);} to{opacity:1; transform:none;}}
+  @keyframes toastOut{to{opacity:0; transform:translateY(-6px);}}
+
+  #overlay{position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:80; opacity:0; pointer-events:none; transition:opacity .25s;}
+  #overlay.show{opacity:1; pointer-events:auto;}
+
+  /* ---------- MODALES ---------- */
+  #helpModal{position:fixed; inset:0; z-index:100; display:none; align-items:center; justify-content:center; padding:16px;}
+  #helpModal.show{display:flex;}
+  #helpBackdrop{position:absolute; inset:0; background:rgba(0,0,0,.75); backdrop-filter:blur(5px);}
+  #helpContent{
+    position:relative; z-index:1;
+    background:linear-gradient(180deg,#111c33,#0b1324);
+    border:1px solid #2b3f63; border-radius:16px;
+    max-width:680px; width:100%; max-height:85vh; overflow-y:auto; padding:22px;
+    -webkit-overflow-scrolling:touch; box-shadow:0 24px 70px rgba(0,0,0,.75);
+    animation:modalPop .2s ease;
+  }
+  @keyframes modalPop{from{opacity:0; transform:scale(.96);} to{opacity:1; transform:none;}}
+  #helpContent::-webkit-scrollbar{width:6px;}
+  #helpContent::-webkit-scrollbar-thumb{background:#2b3c60; border-radius:6px;}
+  #helpContent h2{font-size:18px; margin:0 0 4px 0; color:#22c55e; display:flex; align-items:center; gap:8px;}
+  #helpContent h3{font-size:12px; margin:18px 0 6px 0; color:#f1f5f9; text-transform:uppercase; letter-spacing:.7px; border-bottom:1px solid #1e2b47; padding-bottom:4px;}
+  #helpContent p{font-size:12.5px; line-height:1.6; color:#cfe0f5; margin:6px 0;}
+  #helpContent ul{font-size:12.5px; line-height:1.75; color:#cfe0f5; padding-left:20px; margin:6px 0;}
+  #helpContent kbd{background:#090f1d; border:1px solid #2f4166; border-radius:4px; padding:1px 6px; font-size:11px; font-family:monospace; color:#e2e8f0; font-weight:700;}
+  #helpContent code{background:#090f1d; border:1px solid #2f4166; border-radius:4px; padding:1px 5px; font-size:11px; color:#22c55e; font-family:monospace;}
+  #helpClose{position:sticky; bottom:0; display:block; width:100%; margin-top:16px; background:#22c55e; color:#031a0c; border:none; padding:12px; border-radius:9px; font-size:13px; font-weight:800; cursor:pointer;}
+  #helpClose:hover{background:#16a34a;}
+
+  #video3dModal{position:fixed; inset:0; z-index:110; display:none; align-items:center; justify-content:center; padding:12px;}
+  #video3dModal.show{display:flex;}
+  #video3dBackdrop{position:absolute; inset:0; background:rgba(0,0,0,.85); backdrop-filter:blur(6px);}
+  #video3dContent{position:relative; z-index:1; background:#0d1526; border:1px solid #2b3f63; border-radius:16px; width:100%; max-width:960px; max-height:95vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 70px rgba(0,0,0,.85); animation:modalPop .2s ease;}
+  #video3dHeader{display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid var(--border); flex-shrink:0;}
+  #video3dHeader h2{font-size:15px; margin:0; color:#22c55e; display:flex; align-items:center; gap:8px;}
+  #video3dClose{background:#1e2b47; color:#cfe0f5; border:none; width:34px; height:34px; border-radius:8px; cursor:pointer; font-size:16px;}
+  #video3dClose:hover{background:#3b0d1f; color:#fb7185;}
+  #video3dBody{flex:1; display:flex; flex-direction:column; min-height:0; padding:12px;}
+  #video3dCanvasWrap{flex:1; min-height:280px; background:#050a14; border-radius:10px; overflow:hidden; position:relative; margin-bottom:10px; border:1px solid var(--border);}
+  #threeCanvas{width:100%; height:100%; display:block;}
+  #video3dLoading{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(5,10,20,.82); color:#cfe0f5; font-size:13px; font-weight:700; flex-direction:column; gap:8px;}
+  #video3dLoading.hidden{display:none;}
+  .spinner{width:36px; height:36px; border:3px solid #22304e; border-top-color:#22c55e; border-radius:50%; animation:spin 1s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  #video3dControls{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px; flex-shrink:0;}
+  #video3dControls button{padding:8px 12px; border-radius:8px; border:1px solid #22304e; background:#16223a; color:#cfe0f5; cursor:pointer; font-size:11.5px; font-weight:700; min-height:38px; display:flex; align-items:center; justify-content:center; gap:4px;}
+  #video3dControls button:hover{background:#1c2a45;}
+  #video3dControls button.primary{background:#22c55e; border-color:#22c55e; color:#04170b;}
+  #video3dControls button.rec{background:#dc2626; border-color:#dc2626; color:#fff;}
+  #video3dControls button.recording{background:#b91c1c; border-color:#f87171; color:#fff; box-shadow:0 0 12px rgba(220,38,38,.55);}
+  #video3dControls button:disabled{opacity:.4; cursor:not-allowed;}
+  #video3dControls select{background:#0e1729; color:var(--text); border:1px solid #253451; border-radius:6px; padding:6px 8px; font-size:11.5px; outline:none; min-height:38px;}
+  #video3dControls .sep{width:1px; height:24px; background:var(--border); margin:0 2px;}
+  #video3dControls .info{font-size:11px; color:var(--muted); font-weight:700; margin-left:auto;}
+  #video3dAnalysis{background:#090f1d; border:1px solid #1a2742; border-radius:10px; padding:10px; max-height:150px; overflow-y:auto; flex-shrink:0;}
+  #video3dAnalysis h3{font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin:0 0 6px 0; font-weight:700;}
+  #video3dAnalysis ul{list-style:none; padding:0; margin:0;}
+  #video3dAnalysis li{font-size:11.5px; color:#cfe0f5; padding:4px 0; border-bottom:1px solid #1a2742; display:flex; align-items:center; gap:6px;}
+  #video3dAnalysis li:last-child{border-bottom:none;}
+  #video3dAnalysis .badge{display:inline-block; padding:1px 6px; border-radius:4px; font-size:9px; font-weight:800; text-transform:uppercase; flex-shrink:0;}
+  .badge.pase{background:#0d2c47; color:#38bdf8;}
+  .badge.aereo{background:#5c3a00; color:#fbbf24;}
+  .badge.desmarque{background:#14331f; color:#4ade80;}
+  .badge.curva{background:#3b0d1f; color:#fb7185;}
+  .badge.zona{background:#1e2b47; color:#a855f7;}
+  .badge.pressing{background:#5c1a00; color:#fb923c;}
+  .badge.movimiento{background:#1e2b47; color:#8fa3c0;}
+
+  /* ---------- LICENCIA (opcional, nunca bloquea el primer inicio) ---------- */
+  #licenseGate{
+    position:fixed; inset:0; z-index:200;
+    background:rgba(5,10,20,.82); backdrop-filter:blur(8px);
+    display:none; align-items:center; justify-content:center; padding:16px;
+  }
+  #licenseGate.show{display:flex;}
+  #licenseCard{
+    position:relative;
+    background:linear-gradient(180deg,#111c33,#0b1324);
+    border:1px solid #2b3f63; border-radius:16px;
+    max-width:430px; width:100%; padding:24px;
+    box-shadow:0 24px 70px rgba(0,0,0,.85);
+    text-align:center; animation:modalPop .2s ease;
+  }
+  #licenseClose{
+    position:absolute; top:12px; right:12px;
+    width:32px; height:32px; border-radius:8px;
+    border:none; background:#1e2b47; color:#cfe0f5;
+    font-size:15px; cursor:pointer; display:flex;
+    align-items:center; justify-content:center;
+  }
+  #licenseClose:hover{background:#3b0d1f; color:#fb7185;}
+  #licenseCard .logo{
+    width:58px; height:58px; border-radius:16px;
+    background:linear-gradient(135deg,#4ade80,#16a34a);
+    margin:0 auto 12px; display:flex; align-items:center; justify-content:center;
+    font-size:28px; box-shadow:0 0 24px rgba(34,197,94,.4);
+  }
+  #licenseCard h2{font-size:18px; margin:0 0 4px 0; color:#fff;}
+  #licenseCard .sub{font-size:12px; color:var(--muted); margin-bottom:14px;}
+  #licenseCard .status-box{background:#090f1d; border:1px solid #1e2b47; border-radius:10px; padding:12px; margin-bottom:14px;}
+  #licenseCard .status-box .big{font-size:24px; font-weight:800; color:#22c55e;}
+  #licenseCard .status-box .lbl{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-top:2px;}
+  #licenseCard input{
+    width:100%; background:#090f1d; color:var(--text);
+    border:1px solid #253451; border-radius:8px;
+    padding:12px; font-size:13.5px; outline:none;
+    text-align:center; font-family:monospace; letter-spacing:1px;
+    margin-bottom:10px; text-transform:uppercase;
+  }
+  #licenseCard input:focus{border-color:var(--accent2);}
+  #licenseCard .btn{width:100%; padding:12px; font-size:13px; margin-bottom:6px;}
+  #licenseCard .msg{font-size:11.5px; min-height:16px; margin-bottom:10px;}
+  #licenseCard .msg.err{color:#fb7185;}
+  #licenseCard .msg.ok{color:#4ade80;}
+  #licenseCard .msg.info{color:var(--muted);}
+
+  /* ---------- PANEL ADMIN ---------- */
+  #adminModal{position:fixed; inset:0; z-index:220; display:none; align-items:center; justify-content:center; padding:12px;}
+  #adminModal.show{display:flex;}
+  #adminBackdrop{position:absolute; inset:0; background:rgba(0,0,0,.85); backdrop-filter:blur(6px);}
+  #adminContent{position:relative; z-index:1; background:#0d1526; border:1px solid #2b3f63; border-radius:16px; width:100%; max-width:820px; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 70px rgba(0,0,0,.85); animation:modalPop .2s ease;}
+  #adminHeader{display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid var(--border); flex-shrink:0;}
+  #adminHeader h2{font-size:15px; margin:0; color:#22c55e; display:flex; align-items:center; gap:8px;}
+  #adminClose{background:#1e2b47; color:#cfe0f5; border:none; width:34px; height:34px; border-radius:8px; cursor:pointer; font-size:16px;}
+  #adminClose:hover{background:#3b0d1f; color:#fb7185;}
+  #adminBody{flex:1; overflow-y:auto; padding:14px; -webkit-overflow-scrolling:touch;}
+  .admin-sec{margin-bottom:16px;}
+  .admin-sec h3{font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin:0 0 8px 0; font-weight:700; border-bottom:1px solid var(--border); padding-bottom:5px;}
+  .admin-row{display:flex; gap:6px; align-items:center; margin-bottom:6px; flex-wrap:wrap;}
+  .admin-row input, .admin-row select{flex:1; background:#090f1d; color:var(--text); border:1px solid #253451; border-radius:7px; padding:8px 9px; font-size:12px; outline:none; min-width:120px; min-height:38px;}
+  .admin-row input:focus, .admin-row select:focus{border-color:var(--accent2);}
+  .key-row{display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:8px; background:#0c1426; border:1px solid #22304e; margin-bottom:5px; font-size:12px; flex-wrap:wrap;}
+  .key-row .k{font-family:monospace; font-weight:800; color:#22c55e; font-size:12.5px; letter-spacing:.5px;}
+  .key-row .c{color:#cfe0f5; font-weight:700; min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .key-row .st{font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; text-transform:uppercase;}
+  .key-row .st.active{background:#14331f; color:#4ade80;}
+  .key-row .st.revoked{background:#3b0d1f; color:#fb7185;}
+  .key-row .st.expired{background:#5c3a00; color:#fbbf24;}
+  .key-row button{border:none; background:#1e2b47; color:#8fa3c0; cursor:pointer; font-size:12px; padding:4px 8px; border-radius:5px;}
+  .key-row button:hover{background:#3b0d1f; color:#fb7185;}
+  .key-row button.copy:hover{background:#14331f; color:#4ade80;}
+  .stats-row{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:10px;}
+  .stat-card{background:#0c1426; border:1px solid #22304e; border-radius:8px; padding:8px; text-align:center;}
+  .stat-card .n{font-size:18px; font-weight:800; color:#22c55e;}
+  .stat-card .l{font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px;}
+
+  body.present #sidebar, body.present #palette, body.present #menuToggle, body.present #helpBtn, body.present #topHud{display:none;}
+  #exitPresent{
+    position:fixed; top:calc(10px + var(--safe-top)); right:calc(10px + var(--safe-right));
+    z-index:90; background:rgba(13,21,38,.9); backdrop-filter:blur(10px);
+    border:1px solid #2d4066; color:#f1f5f9; padding:10px 14px; border-radius:10px;
+    font-size:12px; font-weight:700; cursor:pointer; display:none;
+  }
+  body.present #exitPresent{display:block;}
+
+  @media (max-width:1024px){
+    #sidebar{position:fixed; top:0; left:0; height:100vh; height:100dvh; width:min(86vw, 355px); max-width:355px; transform:translateX(-100%); z-index:85; margin-left:0; transition:transform .25s ease; box-shadow:6px 0 36px rgba(0,0,0,.6);}
+    #sidebar.open{transform:translateX(0);}
+    #sidebar.collapsed{margin-left:0;}
+    #boardWrap{padding:6px;}
+    #topHud{font-size:10.5px; padding:5px 11px;}
+  }
+  @media (max-width:600px){
+    .tool{width:46px; height:46px; font-size:7.5px;}
+    .tool .ic{font-size:15px;}
+    .undo-tool{width:46px; height:46px; font-size:8px;}
+    .undo-tool .ic{font-size:16px;}
+    .sw{width:25px; height:25px;}
+    .pal-slider input{width:58px;}
+    .zoom-ctrl button{width:34px; height:34px; font-size:14px;}
+    .tabs button{font-size:9.5px; min-height:34px; padding:6px 2px;}
+    #topHud .hud-extra, #topHud .sep.hud-extra{display:none;}
+    .stats-row{grid-template-columns:repeat(2,1fr);}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">⚽</div>
+      <div class="brand-text">
+        <h1>Pizarra Táctica</h1>
+        <span class="ver">Edición Pro · v2.0</span>
+      </div>
+    </div>
+
+    <div class="tabs" id="mainTabs">
+      <button data-tab="campo" class="active">Campo</button>
+      <button data-tab="nomina">Nómina</button>
+      <button data-tab="convoc">Convoc.</button>
+      <button data-tab="anim">Anim.</button>
+      <button data-tab="proyecto">Proy.</button>
+    </div>
+
+    <div class="panel active" data-panel="campo">
+      <div class="sec">
+        <h2>Jugadores</h2>
+        <div class="row">
+          <label>Estilo</label>
+          <select id="playerStyle">
+            <option value="circle">Círculo</option>
+            <option value="doll">Muñeco</option>
+            <option value="doll3d">Muñeco 3D</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>Tamaño</label>
+          <input type="range" id="playerSize" min="16" max="34" value="22">
+        </div>
+        <div class="row check">
+          <input type="checkbox" id="showNames" checked>
+          <label for="showNames">Mostrar nombres</label>
+        </div>
+        <div class="row check">
+          <input type="checkbox" id="showLogos" checked>
+          <label for="showLogos">Mostrar logos</label>
+        </div>
+        <div class="row check">
+          <input type="checkbox" id="showBall" checked>
+          <label for="showBall">Mostrar balón táctico</label>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h2>Equipos</h2>
+        <div class="row"><label>Local</label><input type="color" id="homeColor" value="#e11d48"></div>
+        <div class="row"><label>Visitante</label><input type="color" id="awayColor" value="#2563eb"></div>
+        <div class="row"><label>Portero</label><input type="color" id="gkColor" value="#f59e0b"></div>
+        <div class="row"><label>Form. local</label><select id="homeFormation"></select></div>
+        <div class="row"><label>Form. visit.</label><select id="awayFormation"></select></div>
+      </div>
+
+      <div class="sec">
+        <h2>Campo</h2>
+        <div class="row"><label>Césped</label><input type="color" id="grassColor" value="#1b7a3e"></div>
+        <div class="row"><label>Líneas</label><input type="color" id="lineColor" value="#ffffff"></div>
+      </div>
+
+      <div class="sec" id="playerPanel" style="display:none;">
+        <h2>Jugador seleccionado</h2>
+        <div class="row"><label>Nombre</label><input type="text" id="pName" maxlength="14"></div>
+        <div class="row"><label>Dorsal</label><input type="number" id="pNumber" min="1" max="99"></div>
+        <div class="row"><label>Rol</label><input type="text" id="pRole" maxlength="16"></div>
+      </div>
+
+      <div class="sec">
+        <h2>Acciones rápidas</h2>
+        <div class="btn-grid">
+          <button class="btn" id="clearDrawings" data-close-mobile="1">Limpiar dibujos</button>
+          <button class="btn" id="resetAll" data-close-mobile="1">Reiniciar</button>
+          <button class="btn primary full" id="exportPng" data-close-mobile="1">⬇ Exportar PNG HD</button>
+          <button class="btn" id="exportPdf" data-close-mobile="1">📄 PDF</button>
+          <button class="btn" id="exportXlsx" data-close-mobile="1">📊 Excel</button>
+          <button class="btn full" id="presentMode" data-close-mobile="1">🎬 Modo presentación</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" data-panel="nomina">
+      <div class="team-tabs" id="rosterTeamTabs">
+        <button data-team="home" class="active">Local</button>
+        <button data-team="away">Visitante</button>
+      </div>
+
+      <div class="sec">
+        <h2>Datos del equipo</h2>
+        <div class="row"><label>Nombre</label><input type="text" id="teamNameInput" maxlength="24"></div>
+        <div class="row"><label>Categoría</label><input type="text" id="teamCategoryInput" maxlength="24"></div>
+        <div class="row"><label>Entrenador</label><input type="text" id="teamCoachInput" maxlength="28"></div>
+        <div class="row" style="align-items:center;">
+          <label>Logo</label>
+          <div class="logo-box" id="logoPreview"><span class="ph">Sin</span></div>
+          <input type="file" id="logoInput" accept="image/*" style="display:none;">
+          <button class="btn small" id="logoBtn">Subir</button>
+          <button class="btn small" id="logoClear">Quitar</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h2>Datos del partido</h2>
+        <div class="row"><label>Rival</label><input type="text" id="matchRival" maxlength="28"></div>
+        <div class="row"><label>Fecha</label><input type="text" id="matchDate" maxlength="24"></div>
+        <div class="row"><label>Campo</label><input type="text" id="matchField" maxlength="28"></div>
+      </div>
+
+      <div class="sec">
+        <h2>Añadir jugador</h2>
+        <div class="row"><label>Dorsal</label><input type="number" id="newNum" min="1" max="99"></div>
+        <div class="row"><label>Nombre</label><input type="text" id="newName" maxlength="18"></div>
+        <div class="row">
+          <label>Posición</label>
+          <select id="newPos">
+            <option value="POR">Portero</option>
+            <option value="DEF">Defensa</option>
+            <option value="MED" selected>Mediocampista</option>
+            <option value="DEL">Delantero</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>Pos. 2ª</label>
+          <select id="newPos2">
+            <option value="">—</option>
+            <option value="POR">Portero</option>
+            <option value="DEF">Defensa</option>
+            <option value="MED">Mediocampista</option>
+            <option value="DEL">Delantero</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>Pie</label>
+          <select id="newFoot">
+            <option value="">—</option>
+            <option value="D">Derecho</option>
+            <option value="I">Izquierdo</option>
+            <option value="A">Ambidiestro</option>
+          </select>
+        </div>
+        <div class="btn-grid">
+          <button class="btn primary" id="addPlayer">+ Añadir</button>
+          <button class="btn" id="importCsv">📄 CSV</button>
+          <button class="btn full" id="loadDemo">Cargar ejemplo</button>
+          <button class="btn full" id="clearRoster">Vaciar nómina</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h2>Plantilla <span id="rosterCount" style="color:#22c55e;">0</span></h2>
+        <input type="text" class="search" id="rosterSearch" placeholder="Buscar por nombre o dorsal...">
+        <div class="list" id="rosterList"><div class="empty">Sin jugadores</div></div>
+      </div>
+    </div>
+
+    <div class="panel" data-panel="convoc">
+      <div class="team-tabs" id="convocTeamTabs">
+        <button data-team="home" class="active">Local</button>
+        <button data-team="away">Visitante</button>
+      </div>
+
+      <div class="sec">
+        <h2>Modo de selección</h2>
+        <div class="team-tabs" id="convocMode" style="margin-bottom:0;">
+          <button data-mode="titular" class="active">Titular</button>
+          <button data-mode="suplente">Suplente</button>
+          <button data-mode="baja">Baja</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h2>Convocatoria <span id="convocCount" style="color:#22c55e;">0</span></h2>
+        <input type="text" class="search" id="convocSearch" placeholder="Buscar jugador...">
+        <div class="list" id="convocList"><div class="empty">Carga la nómina primero</div></div>
+      </div>
+
+      <div class="sec">
+        <div class="btn-grid">
+          <button class="btn primary full" id="autoConv">⚡ Elegir 11 titulares</button>
+          <button class="btn full" id="clearConv">Vaciar</button>
+          <button class="btn primary full" id="applyConv" data-close-mobile="1">Aplicar a pizarra</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" data-panel="anim">
+      <div class="sec">
+        <h2>Fotogramas <span id="frameCount" style="color:#22c55e;">0</span></h2>
+        <div class="btn-grid">
+          <button class="btn primary full" id="addFrame">📸 Guardar fotograma</button>
+          <button class="btn full" id="startAnim" data-close-mobile="1">▶ Reproducir</button>
+          <button class="btn full" id="clearFrames">Vaciar</button>
+          <button class="btn info full" id="video3dBtn" data-close-mobile="1">🎥 Generar video 3D</button>
+        </div>
+        <p style="font-size:10px; color:var(--muted); margin:8px 0 0 0; line-height:1.5;">
+          Mueve jugadores y balón, guarda 2 o más fotogramas y reprodúcelos en 2D o genera un <b>video 3D</b>. Pulsa un fotograma para cargarlo.
+        </p>
+      </div>
+      <div class="sec">
+        <h2>Línea de tiempo</h2>
+        <div class="list" id="frameList"><div class="empty">Sin fotogramas</div></div>
+      </div>
+    </div>
+
+    <div class="panel" data-panel="proyecto">
+      <div class="sec">
+        <h2>Proyectos guardados</h2>
+        <div class="proj-grid" id="projGrid"></div>
+        <div class="btn-grid">
+          <button class="btn primary full" id="newProject">+ Nuevo proyecto</button>
+          <button class="btn" id="duplicateProject">Duplicar</button>
+          <button class="btn" id="renameProject">Renombrar</button>
+        </div>
+      </div>
+      <div class="sec">
+        <h2>Exportar / Importar</h2>
+        <div class="btn-grid">
+          <button class="btn primary full" id="exportProject">⬇ Respaldar (.json)</button>
+          <button class="btn full" id="importProject">⬆ Importar (.json)</button>
+          <button class="btn full" id="exportConvPdf">📋 PDF convocatoria</button>
+          <button class="btn full" id="exportCsvRoster">📋 CSV nómina</button>
+        </div>
+      </div>
+      <div class="sec">
+        <h2>Licencia (opcional)</h2>
+        <div id="licenseInfoBox" style="background:#090f1d; border:1px solid #1a2742; border-radius:8px; padding:10px; font-size:11.5px; color:#cfe0f5; margin-bottom:8px;"></div>
+        <div class="btn-grid">
+          <button class="btn full" id="openLicenseBtn">🔑 Gestionar clave</button>
+          <button class="btn full" id="openAdminBtn">⚙️ Panel admin</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div id="boardWrap">
+      <div id="topHud">
+        <span class="dot"></span>
+        <span id="hudProject">Proyecto 1</span>
+        <span class="sep hud-extra"></span>
+        <span class="hud-tool hud-extra" id="hudTool">Mover</span>
+        <span class="sep hud-extra"></span>
+        <span class="hud-extra" id="hudPlayers">22 jug.</span>
+      </div>
+
+      <svg id="board" viewBox="0 0 1110 740" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="goalNet" width="8" height="8" patternUnits="userSpaceOnUse">
+            <path d="M 0 0 L 8 8 M 8 0 L 0 8" stroke="rgba(255,255,255,0.28)" stroke-width="0.9"/>
+          </pattern>
+          <radialGradient id="pitchVignette" cx="50%" cy="50%" r="72%">
+            <stop offset="55%" stop-color="rgba(0,0,0,0)"/>
+            <stop offset="100%" stop-color="rgba(0,0,0,0.28)"/>
+          </radialGradient>
+        </defs>
+        <g id="viewport">
+          <g id="pitchGroup"></g>
+          <g id="zoneGroup"></g>
+          <g id="drawGroup"></g>
+          <g id="previewGroup"></g>
+          <g id="benchGroup"></g>
+          <g id="playerGroup"></g>
+          <g id="ballGroup"></g>
+          <g id="labelsGroup"></g>
+        </g>
+      </svg>
+
+      <div class="zoom-ctrl">
+        <button id="zoomIn" title="Acercar">+</button>
+        <span id="zoomPct">100%</span>
+        <button id="zoomOut" title="Alejar">−</button>
+        <button id="zoomReset" title="Ajustar vista">⌂</button>
+      </div>
+
+      <div id="animBar">
+        <button id="animPrev" title="Anterior">⏮</button>
+        <button id="animPlay" class="primary" title="Reproducir/Pausar">▶</button>
+        <button id="animNext" title="Siguiente">⏭</button>
+        <span class="info" id="animStep">0/0</span>
+        <input type="range" id="animSlider" min="0" max="0" value="0">
+        <button id="animClose" title="Cerrar">✕</button>
+      </div>
+    </div>
+
+    <div id="palette">
+      <div class="pal-group" id="tools">
+        <button class="tool active" data-tool="select" title="Mover jugadores y balón"><span class="ic">✥</span>Mover</button>
+        <button class="tool" data-tool="arrow" title="Flecha de pase o movimiento"><span class="ic">➜</span>Flecha</button>
+        <button class="tool" data-tool="aerial" title="Pase aéreo"><span class="ic">⌒</span>Aéreo</button>
+        <button class="tool" data-tool="curve" title="Pase curvo"><span class="ic">↝</span>Curva</button>
+        <button class="tool" data-tool="line" title="Línea"><span class="ic">╱</span>Línea</button>
+        <button class="tool" data-tool="pen" title="Trazo libre"><span class="ic">✎</span>Trazo</button>
+        <button class="tool" data-tool="circle" title="Círculo / Óvalo"><span class="ic">◯</span>Círculo</button>
+        <button class="tool" data-tool="zone" title="Zona táctica"><span class="ic">▭</span>Zona</button>
+        <button class="tool" data-tool="x" title="Marca X"><span class="ic">✕</span>Cruz</button>
+        <button class="tool" data-tool="text" title="Texto"><span class="ic">T</span>Texto</button>
+      </div>
+
+      <div class="pal-sep"></div>
+
+      <div class="pal-group">
+        <button class="undo-tool" id="undo" title="Deshacer (Ctrl+Z)"><span class="ic">↶</span>Deshacer</button>
+        <button class="undo-tool" id="redo" title="Rehacer (Ctrl+Y)"><span class="ic">↷</span>Rehacer</button>
+      </div>
+
+      <div class="pal-sep"></div>
+
+      <div class="pal-group style-btns" id="arrowStyle">
+        <button data-style="solid" class="active">Pase</button>
+        <button data-style="dashed">Desmarque</button>
+        <button data-style="wavy">Conducción</button>
+        <button data-style="double">Presión</button>
+      </div>
+
+      <div class="pal-sep"></div>
+
+      <div class="pal-group" id="swatches"></div>
+
+      <div class="pal-sep"></div>
+
+      <div class="pal-slider">
+        <span>Grosor</span>
+        <input type="range" id="drawWidth" min="2" max="16" value="5">
+        <span class="val" id="drawWidthVal">5</span>
+      </div>
+    </div>
+  </main>
+</div>
+
+<button id="menuToggle" title="Menú">☰</button>
+<button id="helpBtn" title="Ayuda">?</button>
+<button id="exitPresent">✕ Salir de presentación</button>
+<div id="overlay"></div>
+<div id="toastContainer"></div>
+
+<!-- Modal instructivo -->
+<div id="helpModal">
+  <div id="helpBackdrop"></div>
+  <div id="helpContent">
+    <h2>📖 Instructivo rápido</h2>
+    <p>Guía completa para usar la Pizarra Táctica Pro en escritorio, tablet y celular.</p>
+
+    <h3>🎯 1. Interfaz general</h3>
+    <ul>
+      <li><b>Cancha central</b>: arrastra jugadores y el <b>balón táctico</b>, o dibuja jugadas.</li>
+      <li><b>Paleta inferior</b>: herramientas, Deshacer/Rehacer, estilos de flecha, colores y grosor.</li>
+      <li><b>Menú lateral</b> (☰): configuración, nómina, convocatoria, animación y proyectos.</li>
+    </ul>
+
+    <h3>✋ 2. Gestos táctiles y atajos</h3>
+    <ul>
+      <li><b>Arrastrar</b>: mueve jugadores o el balón. Con <kbd>Shift</kbd> seleccionas varios jugadores.</li>
+      <li><b>Duplicar selección</b>: tecla <kbd>D</kbd>. <b>Eliminar selección</b>: <kbd>Supr</kbd>.</li>
+      <li><b>Dibujar</b>: elige herramienta y arrastra. El estilo <i>Conducción</i> dibuja trazo ondulado.</li>
+      <li><b>Zoom</b>: pellizca con dos dedos, <kbd>Ctrl</kbd>+rueda o botones + − ⌂.</li>
+      <li><b>Panear</b>: dos dedos en pantalla táctil, o mantén <kbd>Espacio</kbd>/botón central y arrastra.</li>
+      <li><b>Doble clic en el campo</b>: ajusta el zoom al 100%.</li>
+    </ul>
+
+    <h3>↶↷ 3. Deshacer y Rehacer</h3>
+    <p>Botones en la paleta inferior o atajos <kbd>Ctrl</kbd>+<kbd>Z</kbd> y <kbd>Ctrl</kbd>+<kbd>Y</kbd>.</p>
+
+    <h3>🎥 4. Video 3D</h3>
+    <p>Guarda al menos 2 fotogramas en la pestaña <b>Anim.</b> y pulsa <b>Generar video 3D</b> para reproducir y grabar en WebM.</p>
+
+    <h3>🔑 5. Licencia y Admin</h3>
+    <p>La app inicia directamente lista para usar. Desde la pestaña <b>Proy.</b> puedes gestionar claves de licencia o abrir el panel admin (contraseña por defecto: <code>admin123</code>).</p>
+
+    <button id="helpClose">Cerrar instructivo</button>
+  </div>
+</div>
+
+<!-- Modal Video 3D -->
+<div id="video3dModal">
+  <div id="video3dBackdrop"></div>
+  <div id="video3dContent">
+    <div id="video3dHeader">
+      <h2>🎥 Video 3D de la jugada</h2>
+      <button id="video3dClose">✕</button>
+    </div>
+    <div id="video3dBody">
+      <div id="video3dCanvasWrap">
+        <canvas id="threeCanvas"></canvas>
+        <div id="video3dLoading">
+          <div class="spinner"></div>
+          <span>Cargando escena 3D...</span>
+        </div>
+      </div>
+      <div id="video3dControls">
+        <button id="video3dPlay" class="primary">▶ Reproducir</button>
+        <select id="video3dSpeed" title="Velocidad">
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1x</option>
+          <option value="2">2x</option>
+        </select>
+        <div class="sep"></div>
+        <select id="video3dCamera" title="Cámara">
+          <option value="iso" selected>Isométrica</option>
+          <option value="top">Cenital</option>
+          <option value="side">Lateral</option>
+        </select>
+        <div class="sep"></div>
+        <button id="video3dRec" class="rec">⏺ Grabar video</button>
+        <span class="info" id="video3dStatus">Listo</span>
+      </div>
+      <div id="video3dAnalysis">
+        <h3>🔍 Análisis de la jugada</h3>
+        <ul id="video3dAnalysisList"><li style="color:var(--muted);">Sin análisis</li></ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== PANTALLA DE LICENCIA (solo manual desde Proy.) ========== -->
+<div id="licenseGate">
+  <div id="licenseCard">
+    <button id="licenseClose" title="Cerrar">✕</button>
+    <div class="logo">⚽</div>
+    <h2>Pizarra Táctica Pro</h2>
+    <div class="sub" id="licenseSubtitle">Gestión de licencia</div>
+
+    <div class="status-box" id="licenseStatusBox">
+      <div class="big" id="licenseBig">—</div>
+      <div class="lbl" id="licenseLbl">—</div>
+    </div>
+
+    <div class="msg info" id="licenseMsg">Introduce tu clave de activación</div>
+    <input type="text" id="licenseInput" placeholder="PIZ-XXXX-XXXX-XXXX-XXXX" maxlength="23" autocomplete="off" spellcheck="false">
+    <button class="btn primary" id="licenseActivate">Activar licencia</button>
+    <button class="btn" id="licenseTrial" style="display:none;">Reiniciar acceso gratuito</button>
+  </div>
+</div>
+
+<!-- ========== PANEL ADMIN ========== -->
+<div id="adminModal">
+  <div id="adminBackdrop"></div>
+  <div id="adminContent">
+    <div id="adminHeader">
+      <h2>⚙️ Panel de administración</h2>
+      <button id="adminClose">✕</button>
+    </div>
+    <div id="adminBody">
+      <div id="adminLoginBox">
+        <div class="admin-sec">
+          <h3>Acceso de administrador</h3>
+          <div class="admin-row">
+            <input type="password" id="adminPass" placeholder="Contraseña de administrador">
+            <button class="btn primary" id="adminLoginBtn">Entrar</button>
+          </div>
+          <div class="msg info" id="adminLoginMsg" style="font-size:11.5px; min-height:16px;"></div>
+        </div>
+      </div>
+
+      <div id="adminMainBox" style="display:none;">
+        <div class="admin-sec">
+          <h3>Estadísticas</h3>
+          <div class="stats-row">
+            <div class="stat-card"><div class="n" id="statTotal">0</div><div class="l">Claves</div></div>
+            <div class="stat-card"><div class="n" id="statActive">0</div><div class="l">Activas</div></div>
+            <div class="stat-card"><div class="n" id="statRevoked">0</div><div class="l">Revocadas</div></div>
+            <div class="stat-card"><div class="n" id="statClients">0</div><div class="l">Clientes</div></div>
+          </div>
+        </div>
+
+        <div class="admin-sec">
+          <h3>Generar nueva clave</h3>
+          <div class="admin-row">
+            <input type="text" id="newKeyClient" placeholder="Nombre del cliente (ej: Juan Pérez)" maxlength="40">
+            <select id="newKeyDays">
+              <option value="0">Sin caducidad</option>
+              <option value="30">30 días</option>
+              <option value="90">90 días</option>
+              <option value="180">180 días</option>
+              <option value="365">1 año</option>
+            </select>
+            <button class="btn primary" id="generateKeyBtn">+ Generar</button>
+          </div>
+          <div class="msg info" id="newKeyMsg" style="font-size:11.5px; min-height:16px;"></div>
+        </div>
+
+        <div class="admin-sec">
+          <h3>Claves generadas</h3>
+          <div class="admin-row">
+            <input type="text" id="adminSearch" placeholder="Buscar por cliente o clave...">
+          </div>
+          <div id="adminKeyList"><div class="empty">Sin claves</div></div>
+        </div>
+
+        <div class="admin-sec">
+          <h3>Exportar / Importar claves</h3>
+          <div class="btn-grid">
+            <button class="btn" id="adminExportKeys">⬇ Exportar JSON</button>
+            <button class="btn" id="adminImportKeys">⬆ Importar JSON</button>
+          </div>
+        </div>
+
+        <div class="admin-sec">
+          <h3>Seguridad</h3>
+          <div class="admin-row">
+            <input type="password" id="newAdminPass" placeholder="Nueva contraseña admin">
+            <button class="btn" id="changeAdminPassBtn">Cambiar</button>
+          </div>
+          <p style="font-size:10px; color:var(--muted); margin-top:6px; line-height:1.5;">
+            La contraseña se guarda localmente en este navegador.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+
+<script>
+(function(){
+"use strict";
+
+/* =========================================================
+   CONSTANTES
+   ========================================================= */
+const SVG_NS = "http://www.w3.org/2000/svg";
+const VIEW = { w:1110, h:740 };
+const PITCH = { x:30, y:30, w:1050, h:680 };
+const LS_PROJECTS = "pizarra-v9-projects";
+const LS_CURRENT = "pizarra-v9-current";
+const LS_LICENSE = "pizarra-license-v1";
+const LS_LICENSE_KEYS = "pizarra-license-keys-v1";
+const LS_ADMIN_PASS = "pizarra-admin-pass-v1";
+const TRIAL_DAYS = 30;
+
+const board = document.getElementById("board");
+const viewport = document.getElementById("viewport");
+const pitchGroup = document.getElementById("pitchGroup");
+const zoneGroup = document.getElementById("zoneGroup");
+const drawGroup = document.getElementById("drawGroup");
+const previewGroup = document.getElementById("previewGroup");
+const benchGroup = document.getElementById("benchGroup");
+const playerGroup = document.getElementById("playerGroup");
+const ballGroup = document.getElementById("ballGroup");
+const labelsGroup = document.getElementById("labelsGroup");
+
+const FORMATIONS = {
+  "4-4-2":   { pos:[[55,340],[210,120],[210,270],[210,410],[210,560],[400,120],[400,270],[400,410],[400,560],[560,260],[560,420]], roles:["POR","LI","DFC","DFC","LD","MI","MC","MC","MD","DC","DC"] },
+  "4-3-3":   { pos:[[55,340],[210,120],[210,270],[210,410],[210,560],[390,200],[390,340],[390,480],[560,130],[610,340],[560,550]], roles:["POR","LI","DFC","DFC","LD","MC","MC","MC","EI","DC","ED"] },
+  "4-2-3-1": { pos:[[55,340],[210,120],[210,270],[210,410],[210,560],[330,270],[330,410],[470,140],[470,340],[470,540],[620,340]], roles:["POR","LI","DFC","DFC","LD","MCD","MCD","MI","MP","MD","DC"] },
+  "3-5-2":   { pos:[[55,340],[210,180],[210,340],[210,500],[390,90],[390,240],[390,340],[390,440],[390,590],[570,270],[570,410]], roles:["POR","DFC","DFC","DFC","CI","MC","MC","MC","CD","DC","DC"] },
+  "5-3-2":   { pos:[[55,340],[200,110],[190,240],[190,340],[190,440],[200,570],[400,200],[400,340],[400,480],[570,280],[570,400]], roles:["POR","CI","DFC","DFC","DFC","CD","MC","MC","MC","DC","DC"] },
+  "3-4-3":   { pos:[[55,340],[210,180],[210,340],[210,500],[400,110],[400,270],[400,410],[400,570],[580,160],[610,340],[580,520]], roles:["POR","DFC","DFC","DFC","MI","MC","MC","MD","EI","DC","ED"] },
+  "4-1-4-1": { pos:[[55,340],[210,120],[210,270],[210,410],[210,560],[330,340],[460,120],[460,270],[460,410],[460,560],[620,340]], roles:["POR","LI","DFC","DFC","LD","MCD","MI","MC","MC","MD","DC"] }
+};
+
+const PALETTE = ["#ffffff","#ffd400","#ff3b30","#00c2ff","#111111","#22c55e","#a855f7"];
+const POS_LABELS = { POR:"POR", DEF:"DEF", MED:"MED", DEL:"DEL" };
+const POS_TAGS = { POR:"gk", DEF:"def", MED:"mid", DEL:"fwd" };
+const TOOL_NAMES = {
+  select:"Mover", arrow:"Flecha", aerial:"Aéreo", curve:"Curva",
+  line:"Línea", pen:"Trazo", circle:"Círculo", zone:"Zona", x:"Cruz", text:"Texto"
+};
+
+/* =========================================================
+   SETTINGS
+   ========================================================= */
+const settings = {
+  homeColor: "#e11d48", awayColor: "#2563eb", gkColor: "#f59e0b",
+  grass: "#1b7a3e", line: "#ffffff",
+  playerSize: 22, showNames: true, showLogos: true, showBall: true,
+  playerStyle: "doll3d",
+  homeFormation: "4-4-2", awayFormation: "4-3-3",
+  drawColor: "#ffffff", drawWidth: 5, arrowStyle: "solid"
+};
+
+/* =========================================================
+   ESTADO
+   ========================================================= */
+const state = {
+  rosters: { home:[], away:[] },
+  convoc:  { home:[], away:[] },
+  teams: {
+    home:{ name:"Local", category:"", coach:"", logo:null },
+    away:{ name:"Visitante", category:"", coach:"", logo:null }
+  },
+  match: { rival:"", date:"", field:"" },
+  players: [],
+  ball: { x: PITCH.x + PITCH.w/2, y: PITCH.y + PITCH.h/2 },
+  drawings: [],
+  zones: [],
+  frames: [],
+  selectedId: null,
+  selectedIds: []
+};
+
+let tool = "select";
+let drag = null, dragMoved = false;
+let ballDrag = null;
+let drawState = null;
+let rosterTeam = "home";
+let convocTeam = "home";
+let convocMode = "titular";
+let rosterFilter = "";
+let convocFilter = "";
+
+let projects = [];
+let currentProjectId = null;
+
+let zoom = 1, panX = 0, panY = 0;
+let isPanning = false, panStart = null, spaceDown = false;
+const activePointers = new Map();
+let pinchState = null;
+
+let anim = { current: 0, playing: false, timer: null, speed: 1000 };
+
+/* =========================================================
+   LICENCIA — Estado
+   ========================================================= */
+let licenseState = {
+  trialStart: null,
+  key: null,
+  activatedAt: null,
+  client: null,
+  expiresAt: null,
+  activated: false,
+  blocked: false
+};
+let licenseKeys = [];
+let adminSession = false;
+
+/* =========================================================
+   UTILIDADES & TOAST
+   ========================================================= */
+function el(tag, attrs){
+  const e = document.createElementNS(SVG_NS, tag);
+  if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+let _uid = 0;
+function uid(){ return "p"+(++_uid)+"_"+Math.random().toString(36).slice(2,6); }
+function deepClone(o){ return JSON.parse(JSON.stringify(o)); }
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function showToast(msg, type){
+  const c = document.getElementById("toastContainer");
+  if (!c) return;
+  const t = document.createElement("div");
+  t.className = "toast" + (type ? " " + type : "");
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(()=>{ if (t.parentNode) t.parentNode.removeChild(t); }, 3000);
+}
+function updateHud(){
+  const cur = projects.find(p=>p.id===currentProjectId);
+  const hp = document.getElementById("hudProject");
+  const ht = document.getElementById("hudTool");
+  const hpl = document.getElementById("hudPlayers");
+  if (hp) hp.textContent = cur ? cur.name : "Pizarra Táctica";
+  if (ht) ht.textContent = TOOL_NAMES[tool] || tool;
+  if (hpl){
+    const activeCount = state.players.filter(p=>!p.suplente).length;
+    hpl.textContent = activeCount + " jug.";
+  }
+}
+function contrast(hex){
+  const c = (hex||"#000").replace("#","");
+  const full = c.length===3 ? c.split("").map(x=>x+x).join("") : c;
+  const r = parseInt(full.substr(0,2),16)||0;
+  const g = parseInt(full.substr(2,2),16)||0;
+  const b = parseInt(full.substr(4,2),16)||0;
+  return (0.299*r+0.587*g+0.114*b)/255 > 0.62 ? "#0b1220" : "#ffffff";
+}
+function lighten(hex, amt){
+  const c = hex.replace("#","");
+  const full = c.length===3 ? c.split("").map(x=>x+x).join("") : c;
+  let r=parseInt(full.substr(0,2),16), g=parseInt(full.substr(2,2),16), b=parseInt(full.substr(4,2),16);
+  r=Math.min(255,Math.round(r+(255-r)*amt));
+  g=Math.min(255,Math.round(g+(255-g)*amt));
+  b=Math.min(255,Math.round(b+(255-b)*amt));
+  return "#"+[r,g,b].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+function darken(hex, amt){
+  const c = hex.replace("#","");
+  const full = c.length===3 ? c.split("").map(x=>x+x).join("") : c;
+  let r=parseInt(full.substr(0,2),16), g=parseInt(full.substr(2,2),16), b=parseInt(full.substr(4,2),16);
+  r=Math.max(0,Math.round(r*(1-amt)));
+  g=Math.max(0,Math.round(g*(1-amt)));
+  b=Math.max(0,Math.round(b*(1-amt)));
+  return "#"+[r,g,b].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+function getPlayer(id){ return state.players.find(p=>p.id===id); }
+function getRosterPlayer(team,id){ return (state.rosters[team]||[]).find(p=>p.id===id); }
+function getConvocEntry(team,id){ return (state.convoc[team]||[]).find(c=>c.id===id); }
+
+function toWorld(evt){
+  const pt = board.createSVGPoint();
+  pt.x = evt.clientX; pt.y = evt.clientY;
+  const m = viewport.getScreenCTM() || board.getScreenCTM();
+  if (!m) return {x:0,y:0};
+  const q = pt.matrixTransform(m.inverse());
+  return {x:q.x, y:q.y};
+}
+function buildWavyPath(x1, y1, x2, y2, amp, wavelength){
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 2) return `M ${x1} ${y1} L ${x2} ${y2}`;
+  const ux = dx / len, uy = dy / len;
+  const nx = -uy, ny = ux;
+  const steps = Math.max(8, Math.ceil(len / 4));
+  let d = `M ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+  for (let i = 1; i <= steps; i++){
+    const s = (len * i) / steps;
+    const wave = Math.sin((s / wavelength) * Math.PI * 2) * amp * Math.min(1, s / 16, (len - s) / 16);
+    const px = x1 + ux * s + nx * wave;
+    const py = y1 + uy * s + ny * wave;
+    d += ` L ${px.toFixed(1)} ${py.toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =========================================================
+   LICENCIA — No bloquea el inicio de la app
+   ========================================================= */
+function loadLicenseState(){
+  try{
+    const raw = localStorage.getItem(LS_LICENSE);
+    if (raw) licenseState = Object.assign(licenseState, JSON.parse(raw));
+  }catch(e){}
+}
+function saveLicenseState(){
+  try{ localStorage.setItem(LS_LICENSE, JSON.stringify(licenseState)); }catch(e){}
+}
+function loadLicenseKeys(){
+  try{
+    const raw = localStorage.getItem(LS_LICENSE_KEYS);
+    licenseKeys = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(licenseKeys)) licenseKeys = [];
+  }catch(e){ licenseKeys = []; }
+}
+function saveLicenseKeys(){
+  try{ localStorage.setItem(LS_LICENSE_KEYS, JSON.stringify(licenseKeys)); }catch(e){}
+}
+function generateKey(){
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const parts = [];
+  for (let i=0;i<4;i++){
+    let part = "";
+    for (let j=0;j<4;j++) part += chars[Math.floor(Math.random()*chars.length)];
+    parts.push(part);
+  }
+  return "PIZ-" + parts.join("-");
+}
+function getTrialDaysLeft(){
+  if (!licenseState.trialStart) return TRIAL_DAYS;
+  const elapsed = (Date.now() - licenseState.trialStart) / 86400000;
+  return Math.max(0, TRIAL_DAYS - Math.floor(elapsed));
+}
+function isLicenseValid(){
+  if (licenseState.activated && licenseState.key){
+    const k = licenseKeys.find(x => x.key === licenseState.key);
+    if (!k) return { ok:false, reason:"Clave no reconocida" };
+    if (k.revoked) return { ok:false, reason:"Licencia revocada" };
+    if (k.expiresAt && Date.now() > k.expiresAt) return { ok:false, reason:"Licencia expirada" };
+    return { ok:true, type:"key", client:k.client, daysLeft: k.expiresAt ? Math.ceil((k.expiresAt - Date.now())/86400000) : null };
+  }
+  if (licenseState.trialStart){
+    const daysLeft = getTrialDaysLeft();
+    if (daysLeft > 0) return { ok:true, type:"trial", daysLeft };
+    return { ok:false, reason:"Prueba expirada" };
+  }
+  return { ok:true, type:"trial", daysLeft:TRIAL_DAYS };
+}
+
+/* Auto-inicia siempre sin bloquear en la ventana de licencia */
+function checkLicenseOnStart(){
+  loadLicenseState();
+  loadLicenseKeys();
+  if (!licenseState.trialStart && !licenseState.activated){
+    licenseState.trialStart = Date.now();
+    saveLicenseState();
+  }
+  hideLicenseGate();
+  updateLicenseInfoBox();
+  return true;
+}
+function hideLicenseGate(){
+  document.getElementById("licenseGate").classList.remove("show");
+}
+function updateLicenseInfoBox(){
+  const box = document.getElementById("licenseInfoBox");
+  if (!box) return;
+  const status = isLicenseValid();
+  if (status.ok){
+    if (status.type === "key"){
+      box.innerHTML = `✅ <b>Licencia activa</b><br>Cliente: ${escapeHtml(status.client || "—")}<br>Clave: ${escapeHtml(licenseState.key)}<br>${status.daysLeft !== null ? "Vence en " + status.daysLeft + " días" : "Sin caducidad"}`;
+    } else {
+      box.innerHTML = `🟢 <b>Acceso gratuito activo</b><br>Días de prueba: ${status.daysLeft} de ${TRIAL_DAYS}`;
+    }
+  } else {
+    box.innerHTML = `ℹ️ <b>Estado:</b> ${escapeHtml(status.reason)}`;
+  }
+}
+function activateLicense(rawKey){
+  const key = rawKey.trim().toUpperCase();
+  if (!key){ setLicenseMsg("Introduce una clave válida", "err"); return false; }
+  loadLicenseKeys();
+  const k = licenseKeys.find(x => x.key === key);
+  if (!k){ setLicenseMsg("Clave no reconocida. Verifica que esté bien escrita.", "err"); return false; }
+  if (k.revoked){ setLicenseMsg("Esta clave ha sido revocada.", "err"); return false; }
+  if (k.expiresAt && Date.now() > k.expiresAt){ setLicenseMsg("Esta clave ha expirado.", "err"); return false; }
+  licenseState.key = key;
+  licenseState.activated = true;
+  licenseState.client = k.client;
+  licenseState.activatedAt = Date.now();
+  licenseState.expiresAt = k.expiresAt;
+  saveLicenseState();
+  hideLicenseGate();
+  updateLicenseInfoBox();
+  showToast("✅ Licencia activada correctamente");
+  return true;
+}
+function setLicenseMsg(text, type){
+  const msg = document.getElementById("licenseMsg");
+  msg.textContent = text;
+  msg.className = "msg " + (type || "info");
+}
+
+/* =========================================================
+   HISTORIAL
+   ========================================================= */
+let history = [], histIndex = -1;
+function snapshot(){
+  return JSON.stringify({
+    players: state.players, ball: state.ball, drawings: state.drawings, zones: state.zones,
+    rosters: state.rosters, convoc: state.convoc, teams: state.teams, match: state.match
+  });
+}
+function pushHistory(){
+  const snap = snapshot();
+  if (histIndex >= 0 && history[histIndex] === snap) return;
+  history = history.slice(0, histIndex + 1);
+  history.push(snap);
+  if (history.length > 60) history.shift();
+  histIndex = history.length - 1;
+  updateHistoryUI();
+  updateHud();
+  scheduleSave();
+}
+function restore(snap){
+  if (!snap) return;
+  try{
+    const d = JSON.parse(snap);
+    state.players = d.players || [];
+    state.ball = d.ball || { x: PITCH.x + PITCH.w/2, y: PITCH.y + PITCH.h/2 };
+    state.drawings = d.drawings || [];
+    state.zones = d.zones || [];
+    state.rosters = d.rosters || { home:[], away:[] };
+    state.convoc = d.convoc || { home:[], away:[] };
+    state.teams = d.teams || state.teams;
+    state.match = d.match || state.match;
+    if (!state.players.some(p=>p.id===state.selectedId)) state.selectedId = null;
+    state.selectedIds = state.selectedIds.filter(id => state.players.some(p=>p.id===id));
+    renderAll(); updatePlayerPanel(); renderRoster(); renderConvoc(); syncTeamInputs(); updateHud();
+  }catch(e){ console.warn(e); }
+}
+function undo(){ if (histIndex > 0){ histIndex--; restore(history[histIndex]); updateHistoryUI(); scheduleSave(); } }
+function redo(){ if (histIndex < history.length - 1){ histIndex++; restore(history[histIndex]); updateHistoryUI(); scheduleSave(); } }
+function updateHistoryUI(){
+  const u = document.getElementById("undo"); const r = document.getElementById("redo");
+  if (u) u.disabled = histIndex <= 0;
+  if (r) r.disabled = histIndex >= history.length - 1;
+}
+
+/* =========================================================
+   RENDER: CAMPO (Estética de estadio profesional)
+   ========================================================= */
+function renderPitch(){
+  pitchGroup.innerHTML = "";
+  const {x,y,w,h} = PITCH;
+  const cx = x+w/2, cy = y+h/2;
+  const grass = settings.grass, line = settings.line;
+  const lw = 2.8;
+
+  // Borde exterior de estadio (surround)
+  pitchGroup.appendChild(el("rect",{x:0,y:0,width:VIEW.w,height:VIEW.h,fill:darken(grass,0.68)}));
+  pitchGroup.appendChild(el("rect",{x:x-14,y:y-14,width:w+28,height:h+28,rx:12,fill:darken(grass,0.45),stroke:"rgba(255,255,255,0.06)","stroke-width":1.5}));
+
+  // Césped base y franjas de corte
+  pitchGroup.appendChild(el("rect",{x,y,width:w,height:h,fill:grass}));
+  const stripes = 14;
+  for (let i=0;i<stripes;i++){
+    if (i%2===0) continue;
+    pitchGroup.appendChild(el("rect",{x:x+(w*i)/stripes,y,width:w/stripes,height:h,fill:"#ffffff",opacity:"0.055"}));
+  }
+  // Viñeta sutil de iluminación de estadio
+  pitchGroup.appendChild(el("rect",{x,y,width:w,height:h,fill:"url(#pitchVignette)"}));
+
+  // Líneas reglamentarias
+  const g = el("g",{fill:"none",stroke:line,"stroke-width":lw,"stroke-linejoin":"round",opacity:"0.93"});
+  g.appendChild(el("rect",{x,y,width:w,height:h}));
+  g.appendChild(el("line",{x1:cx,y1:y,x2:cx,y2:y+h}));
+  g.appendChild(el("circle",{cx,cy,r:91.5}));
+  g.appendChild(el("circle",{cx,cy,r:4.5,fill:line,stroke:"none"}));
+  g.appendChild(el("rect",{x, y:cy-403.2/2, width:165, height:403.2}));
+  g.appendChild(el("rect",{x:x+w-165, y:cy-403.2/2, width:165, height:403.2}));
+  g.appendChild(el("rect",{x, y:cy-183.2/2, width:55, height:183.2}));
+  g.appendChild(el("rect",{x:x+w-55, y:cy-183.2/2, width:55, height:183.2}));
+  g.appendChild(el("circle",{cx:x+110,cy,r:3.8,fill:line,stroke:"none"}));
+  g.appendChild(el("circle",{cx:x+w-110,cy,r:3.8,fill:line,stroke:"none"}));
+
+  // Semicírculos de las áreas penales (medialunas)
+  const penR = 91.5, penDx = 55;
+  const penDy = Math.sqrt(penR*penR - penDx*penDx);
+  g.appendChild(el("path",{d:`M ${x+165} ${(cy-penDy).toFixed(1)} A ${penR} ${penR} 0 0 1 ${x+165} ${(cy+penDy).toFixed(1)}`}));
+  g.appendChild(el("path",{d:`M ${x+w-165} ${(cy-penDy).toFixed(1)} A ${penR} ${penR} 0 0 0 ${x+w-165} ${(cy+penDy).toFixed(1)}`}));
+
+  // Arcos de esquina
+  const cr=12;
+  g.appendChild(el("path",{d:`M ${x+cr} ${y} A ${cr} ${cr} 0 0 1 ${x} ${y+cr}`}));
+  g.appendChild(el("path",{d:`M ${x+w} ${y+cr} A ${cr} ${cr} 0 0 1 ${x+w-cr} ${y}`}));
+  g.appendChild(el("path",{d:`M ${x+w-cr} ${y+h} A ${cr} ${cr} 0 0 1 ${x+w} ${y+h-cr}`}));
+  g.appendChild(el("path",{d:`M ${x} ${y+h-cr} A ${cr} ${cr} 0 0 1 ${x+cr} ${y+h}`}));
+  pitchGroup.appendChild(g);
+
+  // Banderines de esquina
+  [[x,y],[x+w,y],[x,y+h],[x+w,y+h]].forEach(([fx,fy])=>{
+    pitchGroup.appendChild(el("circle",{cx:fx,cy:fy,r:3.2,fill:"#facc15",stroke:"#111","stroke-width":0.8}));
+  });
+
+  // Porterías con red
+  pitchGroup.appendChild(el("rect",{x:x-22,y:cy-73.2/2,width:22,height:73.2,fill:"url(#goalNet)",stroke:line,"stroke-width":lw}));
+  pitchGroup.appendChild(el("rect",{x:x+w,y:cy-73.2/2,width:22,height:73.2,fill:"url(#goalNet)",stroke:line,"stroke-width":lw}));
+}
+
+/* =========================================================
+   RENDER: BALÓN TÁCTICO MOVIBLE
+   ========================================================= */
+function renderBall(){
+  ballGroup.innerHTML = "";
+  if (!settings.showBall) return;
+  const b = state.ball || { x: PITCH.x + PITCH.w/2, y: PITCH.y + PITCH.h/2 };
+  const g = el("g",{class:"ball",transform:`translate(${b.x},${b.y})`});
+  g.appendChild(el("ellipse",{cx:2,cy:7,rx:9,ry:4,fill:"rgba(0,0,0,0.4)"}));
+  g.appendChild(el("circle",{r:9.5,fill:"#ffffff",stroke:"#111827","stroke-width":1.6}));
+  // Pentágono central y parches clásicos
+  g.appendChild(el("polygon",{points:"0,-3.8 3.6,-1.2 2.2,3.1 -2.2,3.1 -3.6,-1.2",fill:"#111827"}));
+  g.appendChild(el("line",{x1:0,y1:-3.8,x2:0,y2:-9.2,stroke:"#111827","stroke-width":1.1}));
+  g.appendChild(el("line",{x1:3.6,y1:-1.2,x2:8.6,y2:-3.2,stroke:"#111827","stroke-width":1.1}));
+  g.appendChild(el("line",{x1:-3.6,y1:-1.2,x2:-8.6,y2:-3.2,stroke:"#111827","stroke-width":1.1}));
+  g.appendChild(el("line",{x1:2.2,y1:3.1,x2:5.5,y2:7.8,stroke:"#111827","stroke-width":1.1}));
+  g.appendChild(el("line",{x1:-2.2,y1:3.1,x2:-5.5,y2:7.8,stroke:"#111827","stroke-width":1.1}));
+  ballGroup.appendChild(g);
+}
+
+/* =========================================================
+   RENDER: ETIQUETAS
+   ========================================================= */
+function renderLabels(){
+  labelsGroup.innerHTML = "";
+  const {x,y,w} = PITCH;
+  const home = state.teams.home;
+  if (home.name || home.category || home.logo){
+    const g = el("g",{transform:`translate(${x+14},${y+24})`});
+    let tx = 0;
+    if (settings.showLogos && home.logo){
+      g.appendChild(el("image",{href:home.logo,x:0,y:-12,width:34,height:34,preserveAspectRatio:"xMidYMid meet"}));
+      tx = 42;
+    }
+    const t1 = el("text",{x:tx,"font-size":16,"font-weight":"800","font-family":"system-ui,sans-serif",fill:settings.homeColor,stroke:"rgba(0,0,0,.78)","stroke-width":3.5,"paint-order":"stroke"});
+    t1.textContent = home.name||""; g.appendChild(t1);
+    if (home.category){
+      const t2 = el("text",{x:tx,y:16,"font-size":12,"font-weight":"700",fill:"#fff",stroke:"rgba(0,0,0,.78)","stroke-width":3,"paint-order":"stroke"});
+      t2.textContent = home.category; g.appendChild(t2);
+    }
+    if (home.coach){
+      const t3 = el("text",{x:tx,y:30,"font-size":10,"font-weight":"600",fill:"#cfe0f5",stroke:"rgba(0,0,0,.78)","stroke-width":2.5,"paint-order":"stroke"});
+      t3.textContent = "Ent: "+home.coach; g.appendChild(t3);
+    }
+    labelsGroup.appendChild(g);
+  }
+  const away = state.teams.away;
+  if (away.name || away.category || away.logo){
+    const g = el("g",{transform:`translate(${x+w-14},${y+24})`});
+    let tx = 0;
+    if (settings.showLogos && away.logo){
+      g.appendChild(el("image",{href:away.logo,x:-34,y:-12,width:34,height:34,preserveAspectRatio:"xMidYMid meet"}));
+      tx = -42;
+    }
+    const t1 = el("text",{x:tx,"text-anchor":"end","font-size":16,"font-weight":"800",fill:settings.awayColor,stroke:"rgba(0,0,0,.78)","stroke-width":3.5,"paint-order":"stroke"});
+    t1.textContent = away.name||""; g.appendChild(t1);
+    if (away.category){
+      const t2 = el("text",{x:tx,y:16,"text-anchor":"end","font-size":12,"font-weight":"700",fill:"#fff",stroke:"rgba(0,0,0,.78)","stroke-width":3,"paint-order":"stroke"});
+      t2.textContent = away.category; g.appendChild(t2);
+    }
+    if (away.coach){
+      const t3 = el("text",{x:tx,y:30,"text-anchor":"end","font-size":10,"font-weight":"600",fill:"#cfe0f5",stroke:"rgba(0,0,0,.78)","stroke-width":2.5,"paint-order":"stroke"});
+      t3.textContent = "Ent: "+away.coach; g.appendChild(t3);
+    }
+    labelsGroup.appendChild(g);
+  }
+}
+
+/* =========================================================
+   RENDER: JUGADORES
+   ========================================================= */
+function renderPlayerGlyph(g, p, r, fill){
+  const style = settings.playerStyle;
+  if (style === "circle"){
+    g.appendChild(el("circle",{cy:3,r,fill:"rgba(0,0,0,.28)"}));
+    g.appendChild(el("circle",{r,fill,stroke:"rgba(255,255,255,.35)","stroke-width":1.8}));
+    const num = el("text",{"text-anchor":"middle","dominant-baseline":"central","font-size":Math.max(10,r*1.05),"font-weight":"800",fill:contrast(fill)});
+    num.textContent = p.num; g.appendChild(num);
+    return;
+  }
+  const headR = r*0.38, bodyW = r*0.85, bodyH = r*0.95;
+  const headCy = -r*0.72, bodyY = -r*0.28, legH = r*0.55;
+  const legY = bodyY + bodyH - 1;
+  if (style === "doll3d"){
+    g.appendChild(el("ellipse",{cx:r*0.08,cy:r*0.95,rx:r*0.85,ry:r*0.22,fill:"rgba(0,0,0,.38)"}));
+    const gid = "grad_"+p.id+"_"+Math.random().toString(36).slice(2,6);
+    const defs = el("defs");
+    const rg = el("radialGradient",{id:gid,cx:"35%",cy:"25%",r:"80%"});
+    rg.appendChild(el("stop",{offset:"0%","stop-color":lighten(fill,0.45)}));
+    rg.appendChild(el("stop",{offset:"55%","stop-color":fill}));
+    rg.appendChild(el("stop",{offset:"100%","stop-color":darken(fill,0.35)}));
+    defs.appendChild(rg);
+    g.appendChild(defs);
+    const legX = bodyW*0.22;
+    g.appendChild(el("line",{x1:-legX,y1:legY,x2:-legX*1.15,y2:legY+legH,stroke:darken(fill,0.45),"stroke-width":r*0.24,"stroke-linecap":"round"}));
+    g.appendChild(el("line",{x1: legX,y1:legY,x2: legX*1.15,y2:legY+legH,stroke:darken(fill,0.45),"stroke-width":r*0.24,"stroke-linecap":"round"}));
+    g.appendChild(el("ellipse",{cx:-legX*1.15,cy:legY+legH+1,rx:r*0.18,ry:r*0.10,fill:"#111"}));
+    g.appendChild(el("ellipse",{cx: legX*1.15,cy:legY+legH+1,rx:r*0.18,ry:r*0.10,fill:"#111"}));
+    const armY = bodyY + bodyH*0.28;
+    g.appendChild(el("line",{x1:-bodyW*0.5,y1:armY,x2:-bodyW*0.95,y2:armY+bodyH*0.55,stroke:darken(fill,0.25),"stroke-width":r*0.20,"stroke-linecap":"round"}));
+    g.appendChild(el("line",{x1: bodyW*0.5,y1:armY,x2: bodyW*0.95,y2:armY+bodyH*0.55,stroke:darken(fill,0.25),"stroke-width":r*0.20,"stroke-linecap":"round"}));
+    g.appendChild(el("rect",{x:-bodyW/2,y:bodyY,width:bodyW,height:bodyH,rx:bodyW*0.28,ry:bodyW*0.28,fill:`url(#${gid})`,stroke:"rgba(0,0,0,.4)","stroke-width":1.2}));
+    g.appendChild(el("ellipse",{cx:-bodyW*0.15,cy:bodyY+bodyH*0.18,rx:bodyW*0.25,ry:bodyH*0.12,fill:"rgba(255,255,255,.35)"}));
+    const gidH = "gradH_"+p.id+"_"+Math.random().toString(36).slice(2,6);
+    const rgH = el("radialGradient",{id:gidH,cx:"35%",cy:"25%",r:"80%"});
+    rgH.appendChild(el("stop",{offset:"0%","stop-color":"#ffe0c2"}));
+    rgH.appendChild(el("stop",{offset:"70%","stop-color":"#f2c49b"}));
+    rgH.appendChild(el("stop",{offset:"100%","stop-color":"#c98a5a"}));
+    defs.appendChild(rgH);
+    g.appendChild(el("circle",{cx:0,cy:headCy,r:headR,fill:`url(#${gidH})`,stroke:"rgba(0,0,0,.35)","stroke-width":1}));
+    g.appendChild(el("path",{d:`M ${-headR*0.9} ${headCy-headR*0.25} Q 0 ${headCy-headR*1.15} ${headR*0.9} ${headCy-headR*0.25} Q 0 ${headCy-headR*0.55} ${-headR*0.9} ${headCy-headR*0.25} Z`,fill:"#2a1a10"}));
+    const num = el("text",{x:0,y:bodyY+bodyH*0.55,"text-anchor":"middle","font-size":Math.max(9,r*0.55),"font-weight":"800",fill:contrast(fill)});
+    num.textContent = p.num; g.appendChild(num);
+  } else {
+    const legX = bodyW*0.22;
+    g.appendChild(el("line",{x1:-legX,y1:legY,x2:-legX*1.15,y2:legY+legH,stroke:fill,"stroke-width":r*0.22,"stroke-linecap":"round"}));
+    g.appendChild(el("line",{x1: legX,y1:legY,x2: legX*1.15,y2:legY+legH,stroke:fill,"stroke-width":r*0.22,"stroke-linecap":"round"}));
+    const armY = bodyY + bodyH*0.28;
+    g.appendChild(el("line",{x1:-bodyW*0.5,y1:armY,x2:-bodyW*0.95,y2:armY+bodyH*0.5,stroke:fill,"stroke-width":r*0.18,"stroke-linecap":"round"}));
+    g.appendChild(el("line",{x1: bodyW*0.5,y1:armY,x2: bodyW*0.95,y2:armY+bodyH*0.5,stroke:fill,"stroke-width":r*0.18,"stroke-linecap":"round"}));
+    g.appendChild(el("rect",{x:-bodyW/2,y:bodyY,width:bodyW,height:bodyH,rx:bodyW*0.28,ry:bodyW*0.28,fill,stroke:"rgba(0,0,0,.45)","stroke-width":1.5}));
+    g.appendChild(el("circle",{cx:0,cy:headCy,r:headR,fill,stroke:"rgba(0,0,0,.45)","stroke-width":1.5}));
+    const num = el("text",{x:0,y:bodyY+bodyH*0.55,"text-anchor":"middle","font-size":Math.max(9,r*0.55),"font-weight":"800",fill:contrast(fill)});
+    num.textContent = p.num; g.appendChild(num);
+  }
+}
+
+function renderPlayers(){
+  playerGroup.innerHTML = "";
+  const r = settings.playerSize;
+  const selSet = new Set(state.selectedIds);
+  if (state.selectedId) selSet.add(state.selectedId);
+  for (const p of state.players){
+    if (p.suplente) continue;
+    const g = el("g",{class:"player","data-id":p.id,transform:`translate(${p.x},${p.y})`});
+    const fill = p.gk ? settings.gkColor : (p.team==="home"?settings.homeColor:settings.awayColor);
+    if (selSet.has(p.id)) g.appendChild(el("circle",{r:r+7,fill:"rgba(255,255,255,.08)",stroke:"#facc15","stroke-width":2.2,"stroke-dasharray":"6 5"}));
+    renderPlayerGlyph(g, p, r, fill);
+    if (settings.showNames && p.name){
+      const nm = el("text",{y:r+14,"text-anchor":"middle","font-size":11,"font-weight":"700",fill:"#fff",stroke:"rgba(0,0,0,.85)","stroke-width":3,"paint-order":"stroke"});
+      nm.textContent = p.name + (p.role?" · "+p.role:""); g.appendChild(nm);
+    }
+    playerGroup.appendChild(g);
+  }
+}
+
+function renderBench(){
+  benchGroup.innerHTML = "";
+  const suplentes = state.players.filter(p=>p.suplente);
+  if (!suplentes.length) return;
+  const r = Math.max(10, settings.playerSize*0.6);
+  const gap = r*2+10;
+  const {x,w} = PITCH;
+  const homeS = suplentes.filter(p=>p.team==="home");
+  const awayS = suplentes.filter(p=>p.team==="away");
+  const yBase = PITCH.y+PITCH.h+24;
+  function drawGroup(list, team, startX, anchor){
+    if (!list.length) return;
+    const g = el("g");
+    const fill = team==="home"?settings.homeColor:settings.awayColor;
+    const lbl = el("text",{x:startX,y:yBase-r-4,"font-size":8.5,"font-weight":"800",fill:"#8fa3c0","letter-spacing":"1px","text-anchor":anchor==="start"?"start":"end"});
+    lbl.textContent = "BANQUILLO"; g.appendChild(lbl);
+    list.forEach((p,i)=>{
+      const cx = anchor==="start" ? startX+i*gap+r : startX-i*gap-r;
+      const cy = yBase;
+      const pg = el("g",{class:"player","data-id":p.id,transform:`translate(${cx},${cy})`});
+      if (settings.playerStyle === "circle"){
+        pg.appendChild(el("circle",{r,fill,stroke:"rgba(0,0,0,.5)","stroke-width":1.5,"stroke-dasharray":"3 2"}));
+        const num = el("text",{"text-anchor":"middle","dominant-baseline":"central","font-size":Math.max(8,r*1.05),"font-weight":"700",fill:contrast(fill)});
+        num.textContent = p.num; pg.appendChild(num);
+      } else renderPlayerGlyph(pg, p, r, fill);
+      if (settings.showNames && p.name){
+        const nm = el("text",{y:r+10,"text-anchor":"middle","font-size":8,"font-weight":"700",fill:"#cfe0f5",stroke:"rgba(0,0,0,.8)","stroke-width":2.5,"paint-order":"stroke"});
+        nm.textContent = p.name; pg.appendChild(nm);
+      }
+      g.appendChild(pg);
+    });
+    benchGroup.appendChild(g);
+  }
+  drawGroup(homeS,"home",x+8,"start");
+  drawGroup(awayS,"away",x+w-8,"end");
+}
+
+function renderZones(){
+  zoneGroup.innerHTML = "";
+  for (const z of state.zones){
+    const g = el("g");
+    if (z.type==="rect") g.appendChild(el("rect",{x:z.x,y:z.y,width:z.w,height:z.h,rx:4,fill:z.color,"fill-opacity":"0.22",stroke:z.color,"stroke-width":2,"stroke-dasharray":"6 4"}));
+    else g.appendChild(el("ellipse",{cx:z.x+z.w/2,cy:z.y+z.h/2,rx:Math.abs(z.w/2),ry:Math.abs(z.h/2),fill:z.color,"fill-opacity":"0.22",stroke:z.color,"stroke-width":2,"stroke-dasharray":"6 4"}));
+    if (z.label){
+      const t = el("text",{x:z.x+8,y:z.y+20,fill:z.color,"font-size":12.5,"font-weight":"800",stroke:"rgba(0,0,0,.8)","stroke-width":3,"paint-order":"stroke"});
+      t.textContent = z.label; g.appendChild(t);
+    }
+    zoneGroup.appendChild(g);
+  }
+}
+
+function buildDrawing(d){
+  const g = el("g");
+  const style = d.style || "solid";
+  let dash = "none";
+  if (style==="dashed") dash = "10 6";
+  const base = {stroke:d.color,"stroke-width":d.width,fill:"none","stroke-linecap":"round","stroke-linejoin":"round","stroke-dasharray":dash};
+  const {x1,y1,x2,y2} = d;
+  switch(d.type){
+    case "line":
+      if (style === "wavy"){
+        g.appendChild(el("path",Object.assign({d:buildWavyPath(x1,y1,x2,y2,Math.max(5,d.width*1.1),20)},base,{"stroke-dasharray":"none"})));
+      } else {
+        g.appendChild(el("line",Object.assign({x1,y1,x2,y2},base)));
+      }
+      break;
+    case "arrow": {
+      const ang = Math.atan2(y2-y1,x2-x1);
+      const size = Math.max(15,d.width*3.3);
+      const a1 = ang+Math.PI-0.42, a2 = ang+Math.PI+0.42;
+      const head = `M ${x2} ${y2} L ${x2+size*Math.cos(a1)} ${y2+size*Math.sin(a1)} L ${x2+size*Math.cos(a2)} ${y2+size*Math.sin(a2)} Z`;
+      if (style === "wavy"){
+        g.appendChild(el("path",Object.assign({d:buildWavyPath(x1,y1,x2,y2,Math.max(5,d.width*1.1),20)},base,{"stroke-dasharray":"none"})));
+      } else {
+        g.appendChild(el("line",Object.assign({x1,y1,x2,y2},base)));
+      }
+      g.appendChild(el("path",{d:head,fill:d.color,stroke:"none"}));
+      if (style==="double"){
+        const m1x = x2-size*0.9*Math.cos(ang), m1y = y2-size*0.9*Math.sin(ang);
+        const b1 = ang+Math.PI-0.42, b2 = ang+Math.PI+0.42;
+        const head2 = `M ${m1x} ${m1y} L ${m1x+size*Math.cos(b1)} ${m1y+size*Math.sin(b1)} L ${m1x+size*Math.cos(b2)} ${m1y+size*Math.sin(b2)} Z`;
+        g.appendChild(el("path",{d:head2,fill:d.color,stroke:"none"}));
+      }
+      break;
+    }
+    case "curve": {
+      const cx = d.cx, cy = d.cy;
+      const ang = Math.atan2(y2-cy,x2-cx);
+      const size = Math.max(15,d.width*3.3);
+      const a1 = ang+Math.PI-0.42, a2 = ang+Math.PI+0.42;
+      const head = `M ${x2} ${y2} L ${x2+size*Math.cos(a1)} ${y2+size*Math.sin(a1)} L ${x2+size*Math.cos(a2)} ${y2+size*Math.sin(a2)} Z`;
+      g.appendChild(el("path",Object.assign({d:`M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`},base)));
+      g.appendChild(el("path",{d:head,fill:d.color,stroke:"none"}));
+      break;
+    }
+    case "aerial": {
+      const dist = Math.hypot(x2-x1, y2-y1);
+      if (dist < 1) break;
+      const mx = (x1+x2)/2, my = (y1+y2)/2;
+      const nx = -(y2-y1)/dist, ny = (x2-x1)/dist;
+      const arcH = Math.min(140, Math.max(60, dist*0.35));
+      const cx = mx + nx*arcH, cy = my + ny*arcH;
+      const steps = 26;
+      const r = Math.max(2.2, d.width*0.7);
+      for (let i=0;i<=steps;i++){
+        const t = i/steps; const u = 1-t;
+        const px = u*u*x1 + 2*u*t*cx + t*t*x2;
+        const py = u*u*y1 + 2*u*t*cy + t*t*y2;
+        g.appendChild(el("circle",{cx:px,cy:py,r,fill:d.color,stroke:"none"}));
+      }
+      const tx = x2-cx, ty = y2-cy;
+      const ang = Math.atan2(ty,tx);
+      const size = Math.max(14,d.width*3);
+      const a1 = ang+Math.PI-0.45, a2 = ang+Math.PI+0.45;
+      const head = `M ${x2} ${y2} L ${x2+size*Math.cos(a1)} ${y2+size*Math.sin(a1)} L ${x2+size*Math.cos(a2)} ${y2+size*Math.sin(a2)} Z`;
+      g.appendChild(el("path",{d:head,fill:d.color,stroke:"none"}));
+      break;
+    }
+    case "pen": {
+      const pts = d.points||[];
+      if (pts.length>1){
+        let path = `M ${pts[0][0]} ${pts[0][1]}`;
+        for (let i=1;i<pts.length;i++) path += ` L ${pts[i][0]} ${pts[i][1]}`;
+        g.appendChild(el("path",Object.assign({d:path},base)));
+      }
+      break;
+    }
+    case "circle": {
+      const cx=(x1+x2)/2, cy=(y1+y2)/2;
+      const rx=Math.abs(x2-x1)/2, ry=Math.abs(y2-y1)/2;
+      g.appendChild(el("ellipse",Object.assign({cx,cy,rx,ry},base)));
+      break;
+    }
+    case "x": {
+      g.appendChild(el("line",Object.assign({x1,y1,x2,y2},base)));
+      g.appendChild(el("line",Object.assign({x1:x2,y1,x2:x1,y2},base)));
+      break;
+    }
+    case "text": {
+      const t = el("text",{x:d.x,y:d.y,fill:d.color,"font-size":16+d.width*2,"font-weight":"800",stroke:"rgba(0,0,0,.8)","stroke-width":4,"paint-order":"stroke"});
+      t.textContent = d.text; g.appendChild(t);
+      break;
+    }
+  }
+  return g;
+}
+function renderDrawings(){
+  drawGroup.innerHTML = "";
+  for (const d of state.drawings) drawGroup.appendChild(buildDrawing(d));
+}
+function renderAll(){
+  renderPitch(); renderZones(); renderDrawings(); renderPlayers(); renderBench(); renderBall(); renderLabels();
+}
+
+/* =========================================================
+   NÓMINA / CONVOC / FORMACIONES
+   ========================================================= */
+function addRosterPlayer(team, data){
+  if (!state.rosters[team]) state.rosters[team] = [];
+  const player = { id:uid(), num:data.num, name:data.name, pos:data.pos, pos2:data.pos2||"", foot:data.foot||"" };
+  state.rosters[team].push(player);
+  return player;
+}
+function removeRosterPlayer(team, id){
+  state.rosters[team] = state.rosters[team].filter(p=>p.id!==id);
+  state.convoc[team] = state.convoc[team].filter(c=>c.id!==id);
+  const inPitch = state.players.find(p=>p.rosterId===id);
+  if (inPitch){ state.players = state.players.filter(p=>p.rosterId!==id); renderPlayers(); renderBench(); }
+}
+function renderRoster(){
+  const list = document.getElementById("rosterList");
+  const roster = state.rosters[rosterTeam] || [];
+  document.getElementById("rosterCount").textContent = roster.length;
+  if (!roster.length){ list.innerHTML = '<div class="empty">No hay jugadores</div>'; return; }
+  const q = rosterFilter.toLowerCase().trim();
+  const filtered = q ? roster.filter(p => (p.name||"").toLowerCase().includes(q) || String(p.num).includes(q)) : roster;
+  if (!filtered.length){ list.innerHTML = '<div class="empty">Sin resultados</div>'; return; }
+  const order = {POR:0,DEF:1,MED:2,DEL:3};
+  const sorted = [...filtered].sort((a,b)=>{
+    const oa = order[a.pos]??9, ob = order[b.pos]??9;
+    return oa!==ob ? oa-ob : (a.num||0)-(b.num||0);
+  });
+  list.innerHTML = "";
+  for (const p of sorted){
+    const row = document.createElement("div");
+    row.className = "p-row";
+    row.innerHTML = `
+      <div class="num">${p.num}</div>
+      <div class="info">
+        <div class="nm">${escapeHtml(p.name)}</div>
+        <div class="ps">${POS_LABELS[p.pos]||""}${p.pos2?"/"+POS_LABELS[p.pos2]:""}${p.foot?" · "+p.foot:""}</div>
+      </div>
+      <span class="tag ${POS_TAGS[p.pos]||""}">${POS_LABELS[p.pos]||""}</span>
+    `;
+    const del = document.createElement("button");
+    del.textContent = "✕";
+    del.addEventListener("click", ()=>{ removeRosterPlayer(rosterTeam, p.id); renderRoster(); renderConvoc(); pushHistory(); });
+    row.appendChild(del);
+    list.appendChild(row);
+  }
+}
+function renderConvoc(){
+  const list = document.getElementById("convocList");
+  const roster = state.rosters[convocTeam] || [];
+  const convoc = state.convoc[convocTeam] || [];
+  document.getElementById("convocCount").textContent = convoc.filter(c=>c.status!=="baja").length;
+  document.querySelectorAll("#convocMode button").forEach(b=>{ b.classList.toggle("active", b.dataset.mode === convocMode); });
+  if (!roster.length){ list.innerHTML = '<div class="empty">Carga la nómina primero</div>'; return; }
+  const q = convocFilter.toLowerCase().trim();
+  const filtered = q ? roster.filter(p => (p.name||"").toLowerCase().includes(q) || String(p.num).includes(q)) : roster;
+  if (!filtered.length){ list.innerHTML = '<div class="empty">Sin resultados</div>'; return; }
+  const order = {POR:0,DEF:1,MED:2,DEL:3};
+  const sorted = [...filtered].sort((a,b)=>{
+    const oa = order[a.pos]??9, ob = order[b.pos]??9;
+    return oa!==ob ? oa-ob : (a.num||0)-(b.num||0);
+  });
+  list.innerHTML = "";
+  for (const p of sorted){
+    const entry = getConvocEntry(convocTeam, p.id);
+    const row = document.createElement("div");
+    row.className = "p-row";
+    row.innerHTML = `
+      <div class="num">${p.num}</div>
+      <div class="info">
+        <div class="nm">${escapeHtml(p.name)}</div>
+        <div class="ps">${POS_LABELS[p.pos]||""}${p.pos2?"/"+POS_LABELS[p.pos2]:""}</div>
+      </div>
+      <span class="tag ${POS_TAGS[p.pos]||""}">${POS_LABELS[p.pos]||""}</span>
+    `;
+    if (entry){
+      const st = document.createElement("span");
+      st.className = "status " + (entry.status==="baja"?"baja":entry.status);
+      st.textContent = entry.status==="titular"?"TIT":(entry.status==="suplente"?"SUP":"BAJA");
+      row.appendChild(st);
+    }
+    const btn = document.createElement("button");
+    if (convocMode==="titular"){
+      if (entry && entry.status==="titular"){ btn.textContent="✕"; btn.classList.add("on"); } else btn.textContent = "T";
+    } else if (convocMode==="suplente"){
+      if (entry && entry.status==="suplente"){ btn.textContent="✕"; btn.classList.add("on"); } else btn.textContent = "S";
+    } else {
+      if (entry && entry.status==="baja"){ btn.textContent="✕"; btn.classList.add("on"); } else btn.textContent = "B";
+    }
+    btn.addEventListener("click", ()=>{
+      state.convoc[convocTeam] = state.convoc[convocTeam].filter(c=>c.id!==p.id);
+      if (!(entry && entry.status === convocMode)) state.convoc[convocTeam].push({ id:p.id, status:convocMode });
+      renderConvoc(); pushHistory();
+    });
+    row.appendChild(btn);
+    list.appendChild(row);
+  }
+}
+function roleToBucket(role){
+  if (/^POR/.test(role)) return "POR";
+  if (/^(LI|LD|DFC|CI|CD|CA)/.test(role)) return "DEF";
+  if (/^(MC|MCD|MI|MD|MP|ME|CI)/.test(role)) return "MED";
+  if (/^(DC|EI|ED|SD|DL)/.test(role)) return "DEL";
+  return "MED";
+}
+function buildPitchFromConvoc(team, formationKey){
+  state.players = state.players.filter(p=>p.team!==team);
+  const f = FORMATIONS[formationKey] || FORMATIONS["4-4-2"];
+  const titulares = (state.convoc[team]||[]).filter(c=>c.status==="titular").map(c=>getRosterPlayer(team,c.id)).filter(Boolean);
+  const suplentes = (state.convoc[team]||[]).filter(c=>c.status==="suplente").map(c=>getRosterPlayer(team,c.id)).filter(Boolean);
+  const buckets = {POR:[],DEF:[],MED:[],DEL:[]};
+  for (const p of titulares) (buckets[p.pos]||buckets.MED).push(p);
+  const slotsByRole = {POR:[],DEF:[],MED:[],DEL:[]};
+  f.roles.forEach((role,i)=>slotsByRole[roleToBucket(role)].push(i));
+  const placed = new Array(f.pos.length).fill(null);
+  const used = new Set();
+  for (let i=0;i<buckets.POR.length&&i<slotsByRole.POR.length;i++){ placed[slotsByRole.POR[i]]=buckets.POR[i]; used.add(buckets.POR[i].id); }
+  for (const b of ["DEF","MED","DEL"]){
+    const slots = slotsByRole[b]; const pool = buckets[b].filter(p=>!used.has(p.id));
+    for (let i=0;i<slots.length&&i<pool.length;i++){ placed[slots[i]]=pool[i]; used.add(pool[i].id); }
+  }
+  const rem = titulares.filter(p=>!used.has(p.id));
+  for (let i=0;i<placed.length&&rem.length;i++) if (!placed[i]) placed[i]=rem.shift();
+  for (let i=0;i<f.pos.length;i++){
+    const p = placed[i]; if (!p) continue;
+    const [fx,fy] = f.pos[i]; const x = team==="home"?fx:1050-fx;
+    state.players.push({id:uid(), rosterId:p.id, team, gk:p.pos==="POR", num:p.num, name:p.name, pos:p.pos, role:"", x:PITCH.x+x, y:PITCH.y+fy, suplente:false});
+  }
+  for (const p of suplentes) state.players.push({id:uid(), rosterId:p.id, team, gk:p.pos==="POR", num:p.num, name:p.name, pos:p.pos, role:"", x:0, y:0, suplente:true});
+}
+function makeTeam(team, key){
+  const f = FORMATIONS[key] || FORMATIONS["4-4-2"];
+  const out = [];
+  for (let i=0;i<f.pos.length;i++){
+    const [fx,fy] = f.pos[i]; const x = team==="home"?fx:1050-fx;
+    out.push({id:uid(), rosterId:null, team, gk:i===0, num:i+1, name:f.roles[i]||"", pos:i===0?"POR":(i<=4?"DEF":(i<=8?"MED":"DEL")), role:"", x:PITCH.x+x, y:PITCH.y+fy, suplente:false});
+  }
+  return out;
+}
+function applyFormation(team, key){
+  if (!FORMATIONS[key]) return;
+  state.players = state.players.filter(p=>p.team!==team);
+  if ((state.convoc[team]||[]).some(c=>c.status==="titular")) buildPitchFromConvoc(team,key);
+  else state.players.push(...makeTeam(team,key));
+  renderPlayers(); renderBench(); pushHistory();
+  showToast(`Formación ${key} aplicada (${team==="home"?"Local":"Visitante"})`, "info");
+}
+
+/* =========================================================
+   ZOOM / PANEO
+   ========================================================= */
+function applyViewportTransform(){
+  viewport.setAttribute("transform", `translate(${panX},${panY}) scale(${zoom})`);
+  const zp = document.getElementById("zoomPct");
+  if (zp) zp.textContent = Math.round(zoom * 100) + "%";
+}
+function setZoom(z){ zoom = clamp(z, 0.5, 3); applyViewportTransform(); }
+function resetZoom(){ zoom = 1; panX = 0; panY = 0; applyViewportTransform(); }
+function screenDeltaToSvg(dx, dy){
+  const m = board.getScreenCTM();
+  if (!m) return { dx, dy };
+  return { dx: dx / m.a, dy: dy / m.d };
+}
+
+/* =========================================================
+   POINTER + GESTOS TÁCTILES + BALÓN
+   ========================================================= */
+board.addEventListener("pointerdown", onPointerDown);
+board.addEventListener("pointermove", onPointerMove);
+board.addEventListener("pointerup", onPointerUp);
+board.addEventListener("pointercancel", onPointerUp);
+board.addEventListener("contextmenu", e=>e.preventDefault());
+board.addEventListener("dblclick", e=>{
+  if (!e.target.closest(".player") && !e.target.closest(".ball") && tool==="select"){
+    resetZoom();
+    showToast("Vista ajustada al 100%", "info");
+  }
+});
+
+function onPointerDown(e){
+  activePointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+
+  if (activePointers.size === 2){
+    drag = null; ballDrag = null; dragMoved = false; drawState = null; previewGroup.innerHTML = "";
+    const pts = Array.from(activePointers.values());
+    const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    const midX = (pts[0].x + pts[1].x) / 2;
+    const midY = (pts[0].y + pts[1].y) / 2;
+    pinchState = { dist: Math.max(10, dist), zoom, panX, panY, midX, midY };
+    e.preventDefault();
+    return;
+  }
+
+  if (spaceDown || e.button === 1){
+    isPanning = true; panStart = { x:e.clientX, y:e.clientY, panX, panY };
+    board.classList.add("panning"); board.setPointerCapture(e.pointerId); e.preventDefault(); return;
+  }
+  if (e.pointerType==="mouse" && e.button!==0) return;
+  const w = toWorld(e);
+  const ballEl = e.target.closest ? e.target.closest(".ball") : null;
+  const playerEl = e.target.closest ? e.target.closest(".player") : null;
+
+  if (tool==="select"){
+    if (ballEl){
+      const b = state.ball || { x: PITCH.x + PITCH.w/2, y: PITCH.y + PITCH.h/2 };
+      ballDrag = { offX: b.x - w.x, offY: b.y - w.y };
+      dragMoved = false;
+      board.setPointerCapture(e.pointerId); board.classList.add("grabbing"); e.preventDefault(); return;
+    }
+    if (playerEl){
+      const id = playerEl.getAttribute("data-id"); const p = getPlayer(id); if (!p) return;
+      if (e.shiftKey){
+        const i = state.selectedIds.indexOf(id);
+        if (i>=0) state.selectedIds.splice(i,1); else state.selectedIds.push(id);
+        state.selectedId = null; renderPlayers(); renderBench(); return;
+      }
+      if (!state.selectedIds.includes(id)) state.selectedIds = [id];
+      state.selectedId = id; renderPlayers(); renderBench(); updatePlayerPanel();
+      if (p.suplente) return;
+      const dragIds = state.selectedIds.slice();
+      const offsets = dragIds.map(pid=>{ const pp = getPlayer(pid); return { id:pid, offX: pp.x - w.x, offY: pp.y - w.y }; });
+      drag = { ids:dragIds, offsets }; dragMoved = false;
+      board.setPointerCapture(e.pointerId); board.classList.add("grabbing"); e.preventDefault(); return;
+    }
+    if (state.selectedId || state.selectedIds.length){ state.selectedId = null; state.selectedIds = []; renderPlayers(); renderBench(); updatePlayerPanel(); }
+    return;
+  }
+  if (tool==="text"){
+    const txt = prompt("Escribe el texto:");
+    if (txt && txt.trim()){ state.drawings.push({ type:"text", x:w.x, y:w.y, text:txt.trim(), color:settings.drawColor, width:settings.drawWidth }); renderDrawings(); pushHistory(); }
+    return;
+  }
+  if (tool==="zone"){ drawState = { type:"zone", x1:w.x, y1:w.y, x2:w.x, y2:w.y }; board.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+  drawState = { type:tool, x1:w.x, y1:w.y, x2:w.x, y2:w.y, points:[[w.x,w.y]], style:settings.arrowStyle };
+  board.setPointerCapture(e.pointerId); e.preventDefault();
+}
+function onPointerMove(e){
+  if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+  if (pinchState && activePointers.size >= 2){
+    const pts = Array.from(activePointers.values());
+    const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    const midX = (pts[0].x + pts[1].x) / 2;
+    const midY = (pts[0].y + pts[1].y) / 2;
+    const delta = screenDeltaToSvg(midX - pinchState.midX, midY - pinchState.midY);
+    zoom = clamp(pinchState.zoom * (dist / pinchState.dist), 0.5, 3);
+    panX = pinchState.panX + delta.dx;
+    panY = pinchState.panY + delta.dy;
+    applyViewportTransform();
+    return;
+  }
+  if (isPanning && panStart){
+    const delta = screenDeltaToSvg(e.clientX - panStart.x, e.clientY - panStart.y);
+    panX = panStart.panX + delta.dx;
+    panY = panStart.panY + delta.dy;
+    applyViewportTransform();
+    return;
+  }
+  if (ballDrag){
+    const w = toWorld(e);
+    state.ball = {
+      x: clamp(w.x + ballDrag.offX, PITCH.x, PITCH.x + PITCH.w),
+      y: clamp(w.y + ballDrag.offY, PITCH.y, PITCH.y + PITCH.h)
+    };
+    const node = ballGroup.querySelector(".ball");
+    if (node) node.setAttribute("transform", `translate(${state.ball.x},${state.ball.y})`);
+    dragMoved = true; return;
+  }
+  if (drag){
+    const w = toWorld(e);
+    for (const off of drag.offsets){
+      const p = getPlayer(off.id); if (!p) continue;
+      p.x = clamp(w.x+off.offX, PITCH.x, PITCH.x+PITCH.w); p.y = clamp(w.y+off.offY, PITCH.y, PITCH.y+PITCH.h);
+      const node = playerGroup.querySelector(`.player[data-id="${off.id}"]`);
+      if (node) node.setAttribute("transform", `translate(${p.x},${p.y})`);
+    }
+    dragMoved = true; return;
+  }
+  if (drawState){
+    const w = toWorld(e); drawState.x2 = w.x; drawState.y2 = w.y;
+    if (drawState.type==="pen"){ const pts = drawState.points; const last = pts[pts.length-1]; if (Math.hypot(w.x-last[0],w.y-last[1])>3) pts.push([w.x,w.y]); }
+    if (drawState.type==="curve"){ drawState.cx = (drawState.x1+drawState.x2)/2; drawState.cy = (drawState.y1+drawState.y2)/2 - 80; }
+    renderPreview();
+  }
+}
+function renderPreview(){
+  previewGroup.innerHTML = "";
+  if (!drawState) return;
+  if (drawState.type==="zone"){
+    const x = Math.min(drawState.x1,drawState.x2), y = Math.min(drawState.y1,drawState.y2);
+    const w = Math.abs(drawState.x2-drawState.x1), h = Math.abs(drawState.y2-drawState.y1);
+    previewGroup.appendChild(el("rect",{x,y,width:w,height:h,rx:4,fill:settings.drawColor,"fill-opacity":"0.2",stroke:settings.drawColor,"stroke-width":2,"stroke-dasharray":"6 4"}));
+    return;
+  }
+  const d = Object.assign({}, drawState, { color:settings.drawColor, width:settings.drawWidth, style:drawState.style||settings.arrowStyle });
+  if (d.type==="curve"){ d.cx = (d.x1+d.x2)/2; d.cy = (d.y1+d.y2)/2 - 80; }
+  previewGroup.appendChild(buildDrawing(d));
+}
+function onPointerUp(e){
+  if (e && activePointers.has(e.pointerId)) activePointers.delete(e.pointerId);
+  if (activePointers.size < 2) pinchState = null;
+
+  if (isPanning){ isPanning = false; panStart = null; board.classList.remove("panning"); return; }
+  if (ballDrag){ board.classList.remove("grabbing"); if (dragMoved) pushHistory(); ballDrag = null; dragMoved = false; return; }
+  if (drag){ board.classList.remove("grabbing"); if (dragMoved) pushHistory(); drag = null; dragMoved = false; return; }
+  if (drawState){
+    const d = drawState;
+    if (d.type==="zone"){
+      const x = Math.min(d.x1,d.x2), y = Math.min(d.y1,d.y2); const w = Math.abs(d.x2-d.x1), h = Math.abs(d.y2-d.y1);
+      if (w>10 && h>10){
+        const label = prompt("Etiqueta de la zona (opcional):", "") || "";
+        state.zones.push({ id:uid(), type:"rect", x, y, w, h, color:settings.drawColor, label });
+        renderZones(); pushHistory();
+      }
+      drawState = null; previewGroup.innerHTML = ""; return;
+    }
+    const dist = Math.hypot(d.x2-d.x1, d.y2-d.y1);
+    let valid = false;
+    if (d.type==="pen") valid = d.points.length>2;
+    else if (d.type==="circle") valid = Math.abs(d.x2-d.x1)>8 && Math.abs(d.y2-d.y1)>8;
+    else valid = dist>8;
+    if (valid){
+      state.drawings.push({type:d.type, color:settings.drawColor, width:settings.drawWidth, style:d.style, x1:d.x1, y1:d.y1, x2:d.x2, y2:d.y2, points:d.points, cx:d.cx, cy:d.cy});
+      renderDrawings(); pushHistory();
+    }
+    drawState = null; previewGroup.innerHTML = "";
+  }
+}
+
+/* =========================================================
+   PANEL JUGADOR
+   ========================================================= */
+function updatePlayerPanel(){
+  const panel = document.getElementById("playerPanel");
+  const p = getPlayer(state.selectedId);
+  if (!p){ panel.style.display = "none"; return; }
+  panel.style.display = "block";
+  document.getElementById("pName").value = p.name || "";
+  document.getElementById("pNumber").value = p.num;
+  document.getElementById("pRole").value = p.role || "";
+}
+
+function on(id, event, handler){
+  const el = document.getElementById(id);
+  if (el) el.addEventListener(event, handler);
+}
+function onAll(selector, event, handler){
+  document.querySelectorAll(selector).forEach(el => el.addEventListener(event, handler));
+}
+function isMobile(){ return window.matchMedia("(max-width:1024px)").matches; }
+function closeSidebarIfMobile(){
+  if (isMobile()){
+    document.getElementById("sidebar").classList.remove("open");
+    document.getElementById("overlay").classList.remove("show");
+  }
+}
+
+/* =========================================================
+   INICIALIZACIÓN DE UI
+   ========================================================= */
+function initUI(){
+  onAll("#mainTabs button", "click", function(){
+    const tab = this.dataset.tab;
+    document.querySelectorAll("#mainTabs button").forEach(b=>b.classList.toggle("active", b===this));
+    document.querySelectorAll("#sidebar .panel").forEach(p=>{ p.classList.toggle("active", p.dataset.panel===tab); });
+  });
+  on("menuToggle", "click", ()=>{
+    const sidebar = document.getElementById("sidebar"); const overlay = document.getElementById("overlay");
+    if (isMobile()){ sidebar.classList.toggle("open"); overlay.classList.toggle("show", sidebar.classList.contains("open")); }
+    else { sidebar.classList.toggle("collapsed"); }
+  });
+  on("overlay", "click", ()=>{ document.getElementById("sidebar").classList.remove("open"); document.getElementById("overlay").classList.remove("show"); });
+  on("helpBtn", "click", ()=>{ document.getElementById("helpModal").classList.add("show"); });
+  on("helpClose", "click", ()=>{ document.getElementById("helpModal").classList.remove("show"); });
+  on("helpBackdrop", "click", ()=>{ document.getElementById("helpModal").classList.remove("show"); });
+
+  onAll("#tools .tool", "click", function(){
+    tool = this.dataset.tool;
+    document.querySelectorAll("#tools .tool").forEach(b=>b.classList.toggle("active", b===this));
+    board.classList.toggle("drawing", tool !== "select");
+    if (tool !== "select" && (state.selectedId || state.selectedIds.length)){ state.selectedId = null; state.selectedIds = []; renderPlayers(); renderBench(); updatePlayerPanel(); }
+    updateHud();
+  });
+  onAll("#arrowStyle button", "click", function(){
+    settings.arrowStyle = this.dataset.style;
+    document.querySelectorAll("#arrowStyle button").forEach(b=>b.classList.toggle("active", b===this));
+    scheduleSave();
+  });
+  const sw = document.getElementById("swatches");
+  PALETTE.forEach((c,i)=>{
+    const s = document.createElement("div");
+    s.className = "sw" + (i===0?" active":"");
+    s.style.background = c; s.dataset.color = c;
+    s.addEventListener("click", ()=>{ settings.drawColor = c; document.querySelectorAll(".sw").forEach(x=>x.classList.toggle("active", x===s)); });
+    sw.appendChild(s);
+  });
+  on("drawWidth", "input", function(){ settings.drawWidth = parseInt(this.value,10); document.getElementById("drawWidthVal").textContent = settings.drawWidth; });
+  on("playerStyle", "change", function(){ settings.playerStyle = this.value; renderPlayers(); renderBench(); scheduleSave(); });
+  on("playerSize", "input", function(){ settings.playerSize = parseInt(this.value,10); renderPlayers(); renderBench(); });
+  on("showNames", "change", function(){ settings.showNames = this.checked; renderPlayers(); renderBench(); scheduleSave(); });
+  on("showLogos", "change", function(){ settings.showLogos = this.checked; renderLabels(); scheduleSave(); });
+  on("showBall", "change", function(){ settings.showBall = this.checked; renderBall(); scheduleSave(); });
+  on("homeColor", "input", function(){ settings.homeColor = this.value; renderPlayers(); renderBench(); renderLabels(); scheduleSave(); });
+  on("awayColor", "input", function(){ settings.awayColor = this.value; renderPlayers(); renderBench(); renderLabels(); scheduleSave(); });
+  on("gkColor", "input", function(){ settings.gkColor = this.value; renderPlayers(); renderBench(); scheduleSave(); });
+  on("grassColor", "input", function(){ settings.grass = this.value; renderPitch(); scheduleSave(); });
+  on("lineColor", "input", function(){ settings.line = this.value; renderPitch(); scheduleSave(); });
+
+  const homeSel = document.getElementById("homeFormation"); const awaySel = document.getElementById("awayFormation");
+  Object.keys(FORMATIONS).forEach(k=>{ homeSel.appendChild(new Option(k,k)); awaySel.appendChild(new Option(k,k)); });
+  homeSel.value = settings.homeFormation; awaySel.value = settings.awayFormation;
+  on("homeFormation", "change", function(){ settings.homeFormation = this.value; applyFormation("home", settings.homeFormation); });
+  on("awayFormation", "change", function(){ settings.awayFormation = this.value; applyFormation("away", settings.awayFormation); });
+
+  on("pName", "input", function(){ const p = getPlayer(state.selectedId); if (!p) return; p.name = this.value; if (p.rosterId){ const rp = getRosterPlayer(p.team, p.rosterId); if (rp) rp.name = p.name; renderRoster(); renderConvoc(); } renderPlayers(); renderBench(); });
+  on("pName", "change", pushHistory);
+  on("pNumber", "input", function(){ const p = getPlayer(state.selectedId); if (!p) return; let v = parseInt(this.value,10); if (isNaN(v)) v = 1; v = clamp(v,1,99); p.num = v; if (p.rosterId){ const rp = getRosterPlayer(p.team, p.rosterId); if (rp) rp.num = v; renderRoster(); renderConvoc(); } renderPlayers(); renderBench(); });
+  on("pNumber", "change", pushHistory);
+  on("pRole", "input", function(){ const p = getPlayer(state.selectedId); if (!p) return; p.role = this.value; renderPlayers(); });
+  on("pRole", "change", pushHistory);
+
+  onAll("#rosterTeamTabs button", "click", function(){ rosterTeam = this.dataset.team; document.querySelectorAll("#rosterTeamTabs button").forEach(b=>b.classList.toggle("active", b===this)); syncTeamInputs(); renderRoster(); });
+  onAll("#convocTeamTabs button", "click", function(){ convocTeam = this.dataset.team; document.querySelectorAll("#convocTeamTabs button").forEach(b=>b.classList.toggle("active", b===this)); renderConvoc(); });
+  onAll("#convocMode button", "click", function(){ convocMode = this.dataset.mode; renderConvoc(); });
+
+  on("teamNameInput", "input", function(){ state.teams[rosterTeam].name = this.value; renderLabels(); }); on("teamNameInput", "change", pushHistory);
+  on("teamCategoryInput", "input", function(){ state.teams[rosterTeam].category = this.value; renderLabels(); }); on("teamCategoryInput", "change", pushHistory);
+  on("teamCoachInput", "input", function(){ state.teams[rosterTeam].coach = this.value; renderLabels(); }); on("teamCoachInput", "change", pushHistory);
+  on("matchRival", "input", function(){ state.match.rival = this.value; }); on("matchRival", "change", pushHistory);
+  on("matchDate", "input", function(){ state.match.date = this.value; }); on("matchDate", "change", pushHistory);
+  on("matchField", "input", function(){ state.match.field = this.value; }); on("matchField", "change", pushHistory);
+
+  on("logoBtn", "click", ()=>{ document.getElementById("logoInput").click(); });
+  on("logoClear", "click", ()=>{ state.teams[rosterTeam].logo = null; syncTeamInputs(); renderLabels(); pushHistory(); });
+  on("logoInput", "change", function(){
+    const file = this.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const dataUrl = String(reader.result||"");
+      const img = new Image();
+      img.onload = ()=>{
+        const max = 128; let w = img.width, h = img.height;
+        const scale = Math.min(max/w, max/h, 1);
+        w = Math.round(w*scale); h = Math.round(h*scale);
+        const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img,0,0,w,h);
+        let finalUrl; try { finalUrl = canvas.toDataURL("image/png"); } catch(e){ finalUrl = dataUrl; }
+        state.teams[rosterTeam].logo = finalUrl; syncTeamInputs(); renderLabels(); pushHistory();
+        showToast("Logo actualizado");
+      };
+      img.onerror = ()=>{ state.teams[rosterTeam].logo = dataUrl; syncTeamInputs(); renderLabels(); pushHistory(); };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file); this.value = "";
+  });
+
+  on("addPlayer", "click", ()=>{
+    const num = parseInt(document.getElementById("newNum").value,10);
+    const name = document.getElementById("newName").value.trim();
+    const pos = document.getElementById("newPos").value;
+    const pos2 = document.getElementById("newPos2").value;
+    const foot = document.getElementById("newFoot").value;
+    if (!name){ showToast("Introduce un nombre", "err"); return; }
+    if (isNaN(num) || num<1 || num>99){ showToast("Dorsal inválido (1-99)", "err"); return; }
+    addRosterPlayer(rosterTeam, { num, name, pos, pos2, foot });
+    document.getElementById("newNum").value = ""; document.getElementById("newName").value = "";
+    renderRoster(); renderConvoc(); pushHistory();
+    showToast(`#${num} ${name} añadido`);
+  });
+
+  on("importCsv", "click", ()=>{
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".csv,text/csv,text/plain";
+    inp.addEventListener("change", ()=>{
+      const file = inp.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        const text = String(reader.result||"");
+        const lines = text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+        let added = 0;
+        for (let i=0;i<lines.length;i++){
+          const line = lines[i];
+          if (i===0 && /dorsal|numero|número|num|nombre|name|pos/i.test(line)) continue;
+          const parts = line.split(/[,;\t]/).map(s=>s.trim());
+          if (parts.length<2) continue;
+          const num = parseInt(parts[0],10); const name = parts[1];
+          let pos = "MED"; const posRaw = (parts[2]||"").toUpperCase();
+          if (/POR|GK|ARQ|GOL/.test(posRaw)) pos = "POR";
+          else if (/DEF|DF|CB|LB|RB|LAT|CENTRAL/.test(posRaw)) pos = "DEF";
+          else if (/MED|MF|CM|CDM|CAM|VOL|INT/.test(posRaw)) pos = "MED";
+          else if (/DEL|FW|ST|CF|EXT|WING|DC/.test(posRaw)) pos = "DEL";
+          if (!isNaN(num) && name){ addRosterPlayer(rosterTeam, { num, name, pos }); added++; }
+        }
+        renderRoster(); renderConvoc(); pushHistory();
+        showToast(`Se importaron ${added} jugadores`);
+      };
+      reader.readAsText(file);
+    });
+    inp.click();
+  });
+
+  on("loadDemo", "click", ()=>{
+    const demo = {
+      home:[[1,"Courtois","POR"],[2,"Carvajal","DEF"],[4,"Alaba","DEF"],[22,"Rüdiger","DEF"],[23,"Mendy","DEF"],[8,"Kroos","MED"],[15,"Valverde","MED"],[12,"Camavinga","MED"],[5,"Bellingham","MED"],[7,"Vinicius","DEL"],[9,"Mbappé","DEL"],[11,"Rodrygo","DEL"]],
+      away:[[1,"Ter Stegen","POR"],[2,"Koundé","DEF"],[4,"Araujo","DEF"],[15,"Christensen","DEF"],[3,"Balde","DEF"],[5,"Gavi","MED"],[8,"Pedri","MED"],[21,"De Jong","MED"],[27,"Yamal","DEL"],[9,"Lewandowski","DEL"],[11,"Raphinha","DEL"]]
+    };
+    for (const team of ["home","away"]){
+      for (const [num,name,pos] of demo[team]){
+        if (state.rosters[team].some(p=>p.num===num)) continue;
+        addRosterPlayer(team, { num, name, pos });
+      }
+    }
+    renderRoster(); renderConvoc(); pushHistory();
+    showToast("Plantillas de ejemplo cargadas");
+  });
+
+  on("clearRoster", "click", ()=>{
+    if (!confirm("¿Vaciar la nómina?")) return;
+    state.rosters[rosterTeam] = [];
+    state.convoc[rosterTeam] = [];
+    state.players.forEach(p=>{ if (p.team===rosterTeam) p.rosterId = null; });
+    renderRoster(); renderConvoc(); pushHistory();
+    showToast("Nómina vaciada", "info");
+  });
+  on("rosterSearch", "input", function(){ rosterFilter = this.value; renderRoster(); });
+  on("convocSearch", "input", function(){ convocFilter = this.value; renderConvoc(); });
+
+  on("autoConv", "click", ()=>{
+    const roster = state.rosters[convocTeam] || [];
+    if (!roster.length){ showToast("Carga la nómina primero", "err"); return; }
+    const f = FORMATIONS[convocTeam==="home" ? settings.homeFormation : settings.awayFormation];
+    const counts = {POR:0,DEF:0,MED:0,DEL:0};
+    f.roles.forEach(r=>counts[roleToBucket(r)]++);
+    const byPos = {POR:[],DEF:[],MED:[],DEL:[]};
+    roster.forEach(p=>(byPos[p.pos]||byPos.MED).push(p));
+    Object.keys(byPos).forEach(k=>byPos[k].sort((a,b)=>(a.num||0)-(b.num||0)));
+    const titulares = [];
+    for (const k of ["POR","DEF","MED","DEL"]) titulares.push(...byPos[k].slice(0, counts[k]||0));
+    const titIds = new Set(titulares.map(p=>p.id));
+    const rest = roster.filter(p=>!titIds.has(p.id));
+    while (titulares.length<11 && rest.length) titulares.push(rest.shift());
+    const titSet = new Set(titulares.map(p=>p.id));
+    const suplentes = roster.filter(p=>!titSet.has(p.id));
+    state.convoc[convocTeam] = [
+      ...titulares.map(p=>({id:p.id, status:"titular"})),
+      ...suplentes.map(p=>({id:p.id, status:"suplente"}))
+    ];
+    renderConvoc(); pushHistory();
+    showToast("11 titulares seleccionados automáticamente");
+  });
+  on("clearConv", "click", ()=>{ state.convoc[convocTeam] = []; renderConvoc(); pushHistory(); });
+  on("applyConv", "click", ()=>{
+    const team = convocTeam;
+    const key = team==="home" ? settings.homeFormation : settings.awayFormation;
+    if (!(state.convoc[team]||[]).length){ showToast("No hay convocados", "err"); return; }
+    buildPitchFromConvoc(team, key); renderPlayers(); renderBench(); pushHistory();
+    showToast("Convocatoria aplicada a la pizarra");
+  });
+
+  on("undo", "click", undo);
+  on("redo", "click", redo);
+  on("clearDrawings", "click", ()=>{
+    if (!state.drawings.length && !state.zones.length) return;
+    if (!confirm("¿Borrar todos los dibujos y zonas?")) return;
+    state.drawings = []; state.zones = []; renderDrawings(); renderZones(); pushHistory();
+    showToast("Dibujos eliminados", "info");
+  });
+  on("resetAll", "click", ()=>{
+    if (!confirm("¿Reiniciar la pizarra?")) return;
+    state.players = []; state.drawings = []; state.zones = [];
+    state.ball = { x: PITCH.x + PITCH.w/2, y: PITCH.y + PITCH.h/2 };
+    state.selectedId = null; state.selectedIds = [];
+    for (const team of ["home","away"]){
+      const key = team==="home" ? settings.homeFormation : settings.awayFormation;
+      if ((state.convoc[team]||[]).some(c=>c.status==="titular")) buildPitchFromConvoc(team,key);
+      else state.players.push(...makeTeam(team,key));
+    }
+    renderAll(); updatePlayerPanel(); pushHistory();
+    showToast("Pizarra reiniciada", "info");
+  });
+
+  on("zoomIn", "click", ()=>setZoom(zoom*1.2));
+  on("zoomOut", "click", ()=>setZoom(zoom/1.2));
+  on("zoomReset", "click", resetZoom);
+
+  on("addFrame", "click", ()=>{
+    state.frames.push({
+      players: deepClone(state.players),
+      ball: deepClone(state.ball),
+      drawings: deepClone(state.drawings),
+      zones: deepClone(state.zones)
+    });
+    renderFrameList(); scheduleSave();
+    showToast(`Fotograma #${state.frames.length} guardado`);
+  });
+  on("clearFrames", "click", ()=>{
+    if (!state.frames.length) return;
+    if (!confirm("¿Vaciar fotogramas?")) return;
+    state.frames = []; renderFrameList(); scheduleSave();
+    showToast("Fotogramas eliminados", "info");
+  });
+  on("startAnim", "click", ()=>{
+    if (!state.frames.length){ showToast("Guarda al menos un fotograma", "err"); return; }
+    anim.current = 0;
+    document.getElementById("animBar").classList.add("show");
+    document.getElementById("animSlider").max = state.frames.length-1;
+    applyFrame(state.frames[0]); updateAnimUI();
+  });
+  on("animPlay", "click", ()=>{
+    if (anim.playing){ stopAnim(); return; }
+    if (!state.frames.length) return;
+    anim.playing = true; updateAnimUI();
+    anim.timer = setInterval(()=>{
+      anim.current = (anim.current+1) % state.frames.length;
+      applyFrame(state.frames[anim.current]); updateAnimUI();
+    }, anim.speed);
+  });
+  on("animPrev", "click", ()=>{ stopAnim(); anim.current = Math.max(0, anim.current-1); applyFrame(state.frames[anim.current]); updateAnimUI(); });
+  on("animNext", "click", ()=>{ stopAnim(); anim.current = Math.min(state.frames.length-1, anim.current+1); applyFrame(state.frames[anim.current]); updateAnimUI(); });
+  on("animSlider", "input", function(){ stopAnim(); anim.current = parseInt(this.value,10) || 0; applyFrame(state.frames[anim.current]); updateAnimUI(); });
+  on("animClose", "click", ()=>{ stopAnim(); document.getElementById("animBar").classList.remove("show"); });
+
+  on("newProject", "click", ()=>{
+    const name = prompt("Nombre del proyecto:", "Proyecto " + (projects.length+1));
+    if (!name) return;
+    const p = createProject(name); openProject(p.id); renderProjectsGrid();
+    showToast(`Proyecto "${name}" creado`);
+  });
+  on("duplicateProject", "click", ()=>{
+    const cur = projects.find(p=>p.id===currentProjectId); if (!cur) return;
+    const p = createProject(cur.name+" (copia)"); p.state = deepClone(state); p.settings = deepClone(settings);
+    openProject(p.id); renderProjectsGrid();
+    showToast("Proyecto duplicado");
+  });
+  on("renameProject", "click", ()=>{
+    const cur = projects.find(p=>p.id===currentProjectId); if (!cur) return;
+    const name = prompt("Nuevo nombre:", cur.name); if (!name) return;
+    cur.name = name; cur.updatedAt = Date.now(); saveProjects(); renderProjectsGrid(); updateHud();
+  });
+
+  on("exportPng", "click", exportPNG);
+  on("exportPdf", "click", exportPDF);
+  on("exportXlsx", "click", exportXLSX);
+  on("exportProject", "click", exportProjectJSON);
+  on("importProject", "click", importProjectJSON);
+  on("exportConvPdf", "click", exportConvPDF);
+  on("exportCsvRoster", "click", exportCsvRoster);
+  on("presentMode", "click", togglePresent);
+  on("exitPresent", "click", togglePresent);
+
+  on("video3dBtn", "click", openVideo3D);
+  on("video3dClose", "click", closeVideo3D);
+  on("video3dBackdrop", "click", closeVideo3D);
+
+  // Licencia (solo manual)
+  on("openLicenseBtn", "click", ()=>{
+    document.getElementById("licenseGate").classList.add("show");
+    const status = isLicenseValid();
+    document.getElementById("licenseSubtitle").textContent = status.type === "key" ? "Licencia activa" : "Acceso gratuito activo";
+    document.getElementById("licenseBig").textContent = status.type === "key" ? (status.daysLeft !== null ? status.daysLeft : "∞") : status.daysLeft;
+    document.getElementById("licenseLbl").textContent = status.type === "key" ? "días de licencia" : "días de prueba";
+    document.getElementById("licenseMsg").textContent = status.type === "key" ? `Cliente: ${status.client}` : "Opcional: introduce una clave si tienes una";
+    document.getElementById("licenseMsg").className = "msg ok";
+    document.getElementById("licenseTrial").style.display = "none";
+  });
+  on("licenseClose", "click", hideLicenseGate);
+  on("licenseGate", "click", (e)=>{ if (e.target.id === "licenseGate") hideLicenseGate(); });
+  on("licenseActivate", "click", ()=>{
+    const key = document.getElementById("licenseInput").value;
+    if (activateLicense(key)){
+      document.getElementById("licenseInput").value = "";
+    }
+  });
+  on("licenseInput", "keydown", (e)=>{ if (e.key === "Enter") document.getElementById("licenseActivate").click(); });
+
+  // Admin
+  on("openAdminBtn", "click", ()=>{
+    document.getElementById("adminModal").classList.add("show");
+    document.getElementById("adminLoginBox").style.display = "block";
+    document.getElementById("adminMainBox").style.display = "none";
+    document.getElementById("adminPass").value = "";
+    document.getElementById("adminLoginMsg").textContent = "";
+  });
+  on("adminClose", "click", ()=>{ document.getElementById("adminModal").classList.remove("show"); adminSession = false; });
+  on("adminBackdrop", "click", ()=>{ document.getElementById("adminModal").classList.remove("show"); adminSession = false; });
+  on("adminLoginBtn", "click", ()=>{
+    const pass = document.getElementById("adminPass").value;
+    const stored = localStorage.getItem(LS_ADMIN_PASS) || "admin123";
+    if (pass === stored){
+      adminSession = true;
+      document.getElementById("adminLoginBox").style.display = "none";
+      document.getElementById("adminMainBox").style.display = "block";
+      renderAdminPanel();
+    } else {
+      document.getElementById("adminLoginMsg").textContent = "❌ Contraseña incorrecta";
+      document.getElementById("adminLoginMsg").className = "msg err";
+    }
+  });
+  on("adminPass", "keydown", (e)=>{ if (e.key === "Enter") document.getElementById("adminLoginBtn").click(); });
+
+  on("generateKeyBtn", "click", ()=>{
+    const client = document.getElementById("newKeyClient").value.trim() || "Cliente sin nombre";
+    const days = parseInt(document.getElementById("newKeyDays").value,10) || 0;
+    const key = generateKey();
+    const expiresAt = days > 0 ? Date.now() + days*86400000 : null;
+    licenseKeys.push({ key, client, createdAt: Date.now(), expiresAt, revoked: false });
+    saveLicenseKeys();
+    document.getElementById("newKeyMsg").textContent = "✅ Clave generada: " + key;
+    document.getElementById("newKeyMsg").className = "msg ok";
+    document.getElementById("newKeyClient").value = "";
+    renderAdminPanel();
+  });
+  on("adminSearch", "input", ()=>{ renderAdminPanel(); });
+  on("adminExportKeys", "click", ()=>{
+    const blob = new Blob([JSON.stringify(licenseKeys, null, 2)], {type:"application/json"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "claves-licencia.json";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  });
+  on("adminImportKeys", "click", ()=>{
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json";
+    inp.addEventListener("change", ()=>{
+      const file = inp.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        try{
+          const arr = JSON.parse(String(reader.result||""));
+          if (!Array.isArray(arr)) throw new Error("Formato inválido");
+          licenseKeys = arr; saveLicenseKeys(); renderAdminPanel();
+          showToast(`Se importaron ${arr.length} claves`);
+        }catch(err){ showToast("Error: " + err.message, "err"); }
+      };
+      reader.readAsText(file);
+    });
+    inp.click();
+  });
+  on("changeAdminPassBtn", "click", ()=>{
+    const np = document.getElementById("newAdminPass").value;
+    if (!np || np.length < 4){ showToast("Mínimo 4 caracteres", "err"); return; }
+    localStorage.setItem(LS_ADMIN_PASS, np);
+    document.getElementById("newAdminPass").value = "";
+    showToast("Contraseña actualizada");
+  });
+
+  // Atajos
+  document.addEventListener("keydown", e=>{
+    if (e.target.tagName==="INPUT" || e.target.tagName==="SELECT" || e.target.tagName==="TEXTAREA") return;
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (e.code === "Space"){ spaceDown = true; }
+    if (ctrl && e.key.toLowerCase()==="z" && !e.shiftKey){ e.preventDefault(); undo(); }
+    else if ((ctrl && e.key.toLowerCase()==="y") || (ctrl && e.shiftKey && e.key.toLowerCase()==="z")){ e.preventDefault(); redo(); }
+    else if (e.key==="Delete" || e.key==="Backspace"){
+      if (state.selectedId || state.selectedIds.length){
+        e.preventDefault();
+        const ids = new Set(state.selectedIds); if (state.selectedId) ids.add(state.selectedId);
+        state.players = state.players.filter(p=>!ids.has(p.id));
+        state.selectedId = null; state.selectedIds = [];
+        renderPlayers(); renderBench(); updatePlayerPanel(); pushHistory();
+      }
+    }
+    else if (e.key==="Escape"){
+      if (state.selectedId || state.selectedIds.length){ state.selectedId = null; state.selectedIds = []; renderPlayers(); renderBench(); updatePlayerPanel(); }
+      const hm = document.getElementById("helpModal"); if (hm && hm.classList.contains("show")) hm.classList.remove("show");
+      const vm = document.getElementById("video3dModal"); if (vm && vm.classList.contains("show")) closeVideo3D();
+      const am = document.getElementById("adminModal"); if (am && am.classList.contains("show")){ am.classList.remove("show"); adminSession = false; }
+      const lg = document.getElementById("licenseGate"); if (lg && lg.classList.contains("show")) hideLicenseGate();
+    }
+    else if (e.key.toLowerCase()==="d" && !ctrl){
+      if (state.selectedIds.length || state.selectedId){
+        e.preventDefault();
+        const ids = new Set(state.selectedIds); if (state.selectedId) ids.add(state.selectedId);
+        const copies = [];
+        for (const id of ids){
+          const p = getPlayer(id); if (!p || p.suplente) continue;
+          copies.push({...p, id:uid(), rosterId:null, x:p.x+25, y:p.y+25});
+        }
+        state.players.push(...copies);
+        state.selectedIds = copies.map(c=>c.id);
+        state.selectedId = copies.length ? copies[0].id : null;
+        renderPlayers(); renderBench(); pushHistory();
+      }
+    }
+    else if (e.key.toLowerCase()==="f" && !ctrl){ e.preventDefault(); togglePresent(); }
+  });
+  document.addEventListener("keyup", e=>{ if (e.code === "Space") spaceDown = false; });
+  board.addEventListener("wheel", e=>{ if (e.ctrlKey || e.metaKey){ e.preventDefault(); setZoom(zoom * (e.deltaY<0 ? 1.1 : 0.9)); } }, {passive:false});
+  onAll('#sidebar [data-close-mobile="1"]', "click", ()=>{ if (isMobile()){ setTimeout(closeSidebarIfMobile, 100); } });
+  window.addEventListener("resize", ()=>{ if (three) resizeThree(); });
+}
+
+/* =========================================================
+   ADMIN PANEL — render
+   ========================================================= */
+function renderAdminPanel(){
+  const list = document.getElementById("adminKeyList"); if (!list) return;
+  const search = (document.getElementById("adminSearch")?.value || "").toLowerCase().trim();
+  const now = Date.now();
+  document.getElementById("statTotal").textContent = licenseKeys.length;
+  document.getElementById("statActive").textContent = licenseKeys.filter(k => !k.revoked && (!k.expiresAt || k.expiresAt > now)).length;
+  document.getElementById("statRevoked").textContent = licenseKeys.filter(k => k.revoked).length;
+  document.getElementById("statClients").textContent = new Set(licenseKeys.map(k => k.client).filter(Boolean)).size;
+  const filtered = search ? licenseKeys.filter(k => (k.client||"").toLowerCase().includes(search) || (k.key||"").toLowerCase().includes(search)) : licenseKeys;
+  const sorted = [...filtered].sort((a,b) => b.createdAt - a.createdAt);
+  if (!sorted.length){ list.innerHTML = '<div class="empty">Sin claves generadas</div>'; return; }
+  list.innerHTML = "";
+  for (const k of sorted){
+    let st = "active", stText = "Activa";
+    if (k.revoked){ st = "revoked"; stText = "Revocada"; }
+    else if (k.expiresAt && k.expiresAt < now){ st = "expired"; stText = "Expirada"; }
+    const expTxt = k.expiresAt ? new Date(k.expiresAt).toLocaleDateString() : "∞";
+    const row = document.createElement("div"); row.className = "key-row";
+    row.innerHTML = `
+      <span class="k">${escapeHtml(k.key)}</span>
+      <span class="st ${st}">${stText}</span>
+      <span class="c">${escapeHtml(k.client||"—")} · vence ${expTxt}</span>
+      <button class="copy" data-copy="${escapeHtml(k.key)}" title="Copiar clave">📋</button>
+      <button class="revoke" data-key="${escapeHtml(k.key)}" title="Revocar/Reactivar">${k.revoked ? "♻️" : "🚫"}</button>
+      <button class="del" data-key="${escapeHtml(k.key)}" title="Eliminar">✕</button>
+    `;
+    row.querySelector(".copy").addEventListener("click", (e)=>{
+      navigator.clipboard.writeText(e.currentTarget.dataset.copy).then(()=>{
+        showToast("Clave copiada al portapapeles");
+      }).catch(()=>{});
+    });
+    row.querySelector(".revoke").addEventListener("click", (e)=>{
+      const item = licenseKeys.find(x => x.key === e.currentTarget.dataset.key);
+      if (item){ item.revoked = !item.revoked; saveLicenseKeys(); renderAdminPanel(); }
+    });
+    row.querySelector(".del").addEventListener("click", (e)=>{
+      if (!confirm("¿Eliminar esta clave?")) return;
+      licenseKeys = licenseKeys.filter(x => x.key !== e.currentTarget.dataset.key);
+      saveLicenseKeys(); renderAdminPanel();
+    });
+    list.appendChild(row);
+  }
+}
+
+/* =========================================================
+   ANIMACIÓN / FRAMES
+   ========================================================= */
+function applyFrame(frame){
+  state.players = deepClone(frame.players);
+  if (frame.ball) state.ball = deepClone(frame.ball);
+  state.drawings = deepClone(frame.drawings);
+  state.zones = deepClone(frame.zones);
+  state.selectedId = null; state.selectedIds = [];
+  renderAll();
+}
+function renderFrameList(){
+  const list = document.getElementById("frameList");
+  document.getElementById("frameCount").textContent = state.frames.length;
+  if (!state.frames.length){ list.innerHTML = '<div class="empty">Sin fotogramas</div>'; return; }
+  list.innerHTML = "";
+  state.frames.forEach((f,i)=>{
+    const row = document.createElement("div"); row.className = "p-row clickable";
+    row.title = "Pulsa para cargar este fotograma";
+    row.innerHTML = `<div class="num">${i+1}</div><div class="info"><div class="nm">Fotograma ${i+1}</div><div class="ps">${f.players.length} jugadores</div></div>`;
+    row.addEventListener("click", ()=>{ applyFrame(f); pushHistory(); closeSidebarIfMobile(); });
+    const del = document.createElement("button"); del.textContent = "✕";
+    del.addEventListener("click", (e)=>{ e.stopPropagation(); state.frames.splice(i,1); renderFrameList(); scheduleSave(); });
+    row.appendChild(del); list.appendChild(row);
+  });
+}
+function updateAnimUI(){
+  document.getElementById("animStep").textContent = (anim.current+1) + "/" + state.frames.length;
+  document.getElementById("animSlider").value = anim.current;
+  document.getElementById("animPlay").textContent = anim.playing ? "⏸" : "▶";
+}
+function stopAnim(){ anim.playing = false; clearInterval(anim.timer); updateAnimUI(); }
+
+/* =========================================================
+   PROYECTOS
+   ========================================================= */
+function loadProjects(){
+  try{
+    const raw = localStorage.getItem(LS_PROJECTS);
+    projects = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(projects)) projects = [];
+  }catch(e){ projects = []; }
+  const cur = localStorage.getItem(LS_CURRENT);
+  if (cur && projects.some(p=>p.id===cur)) currentProjectId = cur;
+  else if (projects.length) currentProjectId = projects[0].id;
+  else currentProjectId = null;
+}
+function saveProjects(){
+  try{
+    localStorage.setItem(LS_PROJECTS, JSON.stringify(projects));
+    if (currentProjectId) localStorage.setItem(LS_CURRENT, currentProjectId);
+  }catch(e){ console.warn("No se pudo guardar:", e); }
+}
+let saveTimer = null;
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{
+    if (!currentProjectId) return;
+    const idx = projects.findIndex(p=>p.id===currentProjectId);
+    if (idx < 0) return;
+    projects[idx].state = deepClone(state);
+    projects[idx].settings = deepClone(settings);
+    projects[idx].updatedAt = Date.now();
+    saveProjects();
+  }, 400);
+}
+function createProject(name){
+  const id = uid();
+  const p = { id, name: name || "Proyecto " + (projects.length+1), createdAt: Date.now(), updatedAt: Date.now(), settings: deepClone(settings), state: null };
+  projects.push(p);
+  return p;
+}
+function openProject(id){
+  const proj = projects.find(p=>p.id===id); if (!proj) return;
+  currentProjectId = id;
+  if (proj.settings) Object.assign(settings, proj.settings);
+  if (proj.state && typeof proj.state === "object"){
+    const s = proj.state;
+    state.rosters = s.rosters || { home:[], away:[] };
+    state.convoc = s.convoc || { home:[], away:[] };
+    state.teams = s.teams || { home:{name:"Local",category:"",coach:"",logo:null}, away:{name:"Visitante",category:"",coach:"",logo:null} };
+    state.match = s.match || { rival:"", date:"", field:"" };
+    state.players = s.players || [];
+    state.ball = s.ball || { x: PITCH.x + PITCH.w/2, y: PITCH.y + PITCH.h/2 };
+    state.drawings = s.drawings || [];
+    state.zones = s.zones || [];
+    state.frames = s.frames || [];
+  } else {
+    state.rosters = { home:[], away:[] };
+    state.convoc = { home:[], away:[] };
+    state.teams = { home:{name:"Local",category:"",coach:"",logo:null}, away:{name:"Visitante",category:"",coach:"",logo:null} };
+    state.match = { rival:"", date:"", field:"" };
+    state.players = [];
+    state.ball = { x: PITCH.x + PITCH.w/2, y: PITCH.y + PITCH.h/2 };
+    state.drawings = []; state.zones = []; state.frames = [];
+  }
+  state.selectedId = null; state.selectedIds = [];
+  if (!state.players.length){
+    state.players = [ ...makeTeam("home", settings.homeFormation), ...makeTeam("away", settings.awayFormation) ];
+  }
+  syncUIfromSettings(); renderAll(); updatePlayerPanel(); renderRoster(); renderConvoc(); syncTeamInputs(); renderFrameList();
+  history = []; histIndex = -1; pushHistory(); saveProjects(); updateHud();
+}
+function renderProjectsGrid(){
+  const grid = document.getElementById("projGrid"); if (!grid) return;
+  grid.innerHTML = "";
+  if (!projects.length){ grid.innerHTML = '<div class="empty" style="grid-column:1/-1;">Sin proyectos</div>'; return; }
+  projects.sort((a,b)=>b.updatedAt - a.updatedAt);
+  for (const p of projects){
+    const card = document.createElement("div");
+    card.className = "proj-card" + (p.id===currentProjectId ? " active" : "");
+    card.innerHTML = `<div class="pn">${escapeHtml(p.name)}</div><div class="pd">${new Date(p.updatedAt).toLocaleDateString()}</div>`;
+    const del = document.createElement("button"); del.className = "del"; del.textContent = "✕";
+    del.addEventListener("click", (e)=>{
+      e.stopPropagation();
+      if (!confirm(`¿Eliminar "${p.name}"?`)) return;
+      projects = projects.filter(x=>x.id!==p.id);
+      if (currentProjectId === p.id){ if (projects.length) openProject(projects[0].id); else { const np = createProject("Proyecto 1"); openProject(np.id); } }
+      renderProjectsGrid(); saveProjects();
+    });
+    card.appendChild(del); card.addEventListener("click", ()=>openProject(p.id)); grid.appendChild(card);
+  }
+}
+
+/* =========================================================
+   SYNC UI
+   ========================================================= */
+function syncTeamInputs(){
+  const t = state.teams[rosterTeam];
+  const set = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+  set("teamNameInput", t.name||""); set("teamCategoryInput", t.category||""); set("teamCoachInput", t.coach||"");
+  set("matchRival", state.match.rival||""); set("matchDate", state.match.date||""); set("matchField", state.match.field||"");
+  const lp = document.getElementById("logoPreview");
+  if (lp) lp.innerHTML = t.logo ? `<img src="${t.logo}" alt="logo">` : `<span class="ph">Sin</span>`;
+}
+function syncUIfromSettings(){
+  const set = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+  set("homeColor", settings.homeColor); set("awayColor", settings.awayColor); set("gkColor", settings.gkColor);
+  set("grassColor", settings.grass); set("lineColor", settings.line);
+  set("playerSize", settings.playerSize); set("playerStyle", settings.playerStyle); set("drawWidth", settings.drawWidth);
+  const dwv = document.getElementById("drawWidthVal"); if (dwv) dwv.textContent = settings.drawWidth;
+  const sn = document.getElementById("showNames"); if (sn) sn.checked = settings.showNames;
+  const sl = document.getElementById("showLogos"); if (sl) sl.checked = settings.showLogos;
+  const sb = document.getElementById("showBall"); if (sb) sb.checked = settings.showBall !== false;
+  const hf = document.getElementById("homeFormation"); if (hf) hf.value = settings.homeFormation;
+  const af = document.getElementById("awayFormation"); if (af) af.value = settings.awayFormation;
+  document.querySelectorAll(".sw").forEach(s=>s.classList.toggle("active", s.dataset.color.toLowerCase()===settings.drawColor.toLowerCase()));
+  document.querySelectorAll("#arrowStyle button").forEach(b=>b.classList.toggle("active", b.dataset.style===settings.arrowStyle));
+}
+
+/* =========================================================
+   EXPORTACIONES
+   ========================================================= */
+function svgToCanvas(cb){
+  const clone = board.cloneNode(true);
+  clone.setAttribute("xmlns", SVG_NS);
+  clone.setAttribute("width", VIEW.w*2); clone.setAttribute("height", VIEW.h*2);
+  const pv = clone.querySelector("#previewGroup"); if (pv) pv.innerHTML = "";
+  const vp = clone.querySelector("#viewport"); if (vp) vp.removeAttribute("transform");
+  const svgStr = new XMLSerializer().serializeToString(clone);
+  const blob = new Blob([svgStr], {type:"image/svg+xml;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.onload = ()=>{
+    const canvas = document.createElement("canvas");
+    canvas.width = VIEW.w*2; canvas.height = VIEW.h*2;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#0b1220"; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    URL.revokeObjectURL(url); cb(canvas);
+  };
+  img.onerror = ()=>{ URL.revokeObjectURL(url); showToast("No se pudo preparar la imagen", "err"); };
+  img.src = url;
+}
+function exportPNG(){
+  svgToCanvas(canvas=>{
+    canvas.toBlob(b=>{
+      if (!b){ showToast("Error al exportar PNG", "err"); return; }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "pizarra-tactica.png";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+      showToast("Imagen PNG HD descargada");
+    }, "image/png");
+  });
+}
+function exportPDF(){
+  if (typeof window.jspdf === "undefined"){ showToast("jsPDF aún no está disponible", "err"); return; }
+  svgToCanvas(canvas=>{
+    try{
+      const { jsPDF } = window.jspdf;
+      const imgData = canvas.toDataURL("image/jpeg", 0.95);
+      const pdf = new jsPDF({orientation:"landscape", unit:"mm", format:"a4"});
+      const pw = pdf.internal.pageSize.getWidth(); const ph = pdf.internal.pageSize.getHeight();
+      const ratio = canvas.width/canvas.height; let w = pw, h = w/ratio;
+      if (h > ph){ h = ph; w = h*ratio; }
+      pdf.addImage(imgData, "JPEG", (pw-w)/2, (ph-h)/2, w, h);
+      pdf.save("pizarra-tactica.pdf");
+      showToast("PDF descargado");
+    }catch(err){ showToast("Error PDF: "+err.message, "err"); }
+  });
+}
+function exportXLSX(){
+  if (typeof window.XLSX === "undefined"){ showToast("SheetJS aún no está disponible", "err"); return; }
+  try{
+    const wb = XLSX.utils.book_new();
+    const info = [
+      ["Pizarra Táctica Pro"], [],
+      ["Local", state.teams.home.name||""], ["Categoría local", state.teams.home.category||""], ["Entrenador local", state.teams.home.coach||""],
+      ["Visitante", state.teams.away.name||""], ["Categoría visitante", state.teams.away.category||""], ["Entrenador visitante", state.teams.away.coach||""],
+      ["Rival", state.match.rival||""], ["Fecha", state.match.date||""], ["Campo", state.match.field||""],
+      [], ["Exportado", new Date().toLocaleString()]
+    ];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(info), "Info");
+    const convRows = [["Equipo","Dorsal","Jugador","Posición","Estado"]];
+    for (const team of ["home","away"]){
+      const label = team==="home" ? "Local" : "Visitante";
+      for (const c of (state.convoc[team]||[])){ const rp = getRosterPlayer(team, c.id); if (!rp) continue; convRows.push([label, rp.num, rp.name, POS_LABELS[rp.pos]||rp.pos, c.status]); }
+    }
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(convRows), "Convocatoria");
+    const rosterRows = [["Equipo","Dorsal","Jugador","Posición","Pos2","Pie"]];
+    for (const team of ["home","away"]){
+      const label = team==="home" ? "Local" : "Visitante";
+      for (const p of (state.rosters[team]||[])){ rosterRows.push([label, p.num, p.name, POS_LABELS[p.pos]||p.pos, POS_LABELS[p.pos2]||"", p.foot||""]); }
+    }
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rosterRows), "Nómina");
+    XLSX.writeFile(wb, "pizarra-tactica.xlsx");
+    showToast("Excel descargado");
+  }catch(err){ showToast("Error Excel: "+err.message, "err"); }
+}
+function exportProjectJSON(){
+  const data = { version:14, exportedAt: new Date().toISOString(), settings, state };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "pizarra-proyecto.json";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  showToast("Respaldo JSON descargado");
+}
+function importProjectJSON(){
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json";
+  inp.addEventListener("change", ()=>{
+    const file = inp.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        const data = JSON.parse(String(reader.result||""));
+        if (data.settings) Object.assign(settings, data.settings);
+        if (data.state){
+          const s = data.state;
+          state.rosters = s.rosters || { home:[], away:[] }; state.convoc = s.convoc || { home:[], away:[] };
+          state.teams = s.teams || state.teams; state.match = s.match || state.match;
+          state.players = s.players || []; state.ball = s.ball || { x: PITCH.x + PITCH.w/2, y: PITCH.y + PITCH.h/2 };
+          state.drawings = s.drawings || []; state.zones = s.zones || []; state.frames = s.frames || [];
+        }
+        state.selectedId = null; state.selectedIds = [];
+        if (!state.players.length) state.players = [ ...makeTeam("home", settings.homeFormation), ...makeTeam("away", settings.awayFormation) ];
+        syncUIfromSettings(); renderAll(); updatePlayerPanel(); renderRoster(); renderConvoc(); syncTeamInputs(); renderFrameList();
+        pushHistory(); showToast("Proyecto importado correctamente");
+      }catch(err){ showToast("Error: "+err.message, "err"); }
+    };
+    reader.readAsText(file);
+  });
+  inp.click();
+}
+function exportConvPDF(){
+  if (typeof window.jspdf === "undefined"){ showToast("jsPDF aún no está disponible", "err"); return; }
+  try{
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({orientation:"portrait", unit:"mm", format:"a4"});
+    const pw = pdf.internal.pageSize.getWidth(); let y = 15;
+    const home = state.teams.home, away = state.teams.away;
+    if (home.logo){ try{ pdf.addImage(home.logo, "PNG", 15, y, 20, 20); }catch(e){} }
+    pdf.setFontSize(16); pdf.setFont(undefined, "bold"); pdf.text(home.name||"Local", 40, y+6);
+    pdf.setFontSize(11); pdf.setFont(undefined, "normal"); pdf.text((home.category||"")+(home.coach ? " · Ent: "+home.coach : ""), 40, y+12);
+    pdf.setFontSize(10); pdf.text("Rival: "+(state.match.rival||away.name||"—"), 40, y+18); pdf.text("Fecha: "+(state.match.date||"—")+"  Campo: "+(state.match.field||"—"), 40, y+24);
+    if (away.logo){ try{ pdf.addImage(away.logo, "PNG", pw-35, y, 20, 20); }catch(e){} }
+    y += 34;
+    const drawTable = (team, label)=>{
+      const t = state.teams[team]; const conv = (state.convoc[team]||[]).filter(c=>c.status!=="baja");
+      const rows = conv.map(c=>{ const rp = getRosterPlayer(team, c.id); if (!rp) return null; return [rp.num, rp.name, POS_LABELS[rp.pos]||rp.pos, c.status==="titular"?"Titular":"Suplente"]; }).filter(Boolean);
+      pdf.setFontSize(12); pdf.setFont(undefined, "bold"); pdf.text(label+" — "+(t.name||""), 15, y); y += 6;
+      pdf.setFontSize(9); pdf.setFont(undefined, "bold"); pdf.text("Dorsal", 15, y); pdf.text("Jugador", 35, y); pdf.text("Pos.", 110, y); pdf.text("Estado", 135, y);
+      y += 1; pdf.line(15, y, pw-15, y); y += 4; pdf.setFont(undefined, "normal");
+      for (const r of rows){ if (y > 270){ pdf.addPage(); y = 15; } pdf.text(String(r[0]), 15, y); pdf.text(r[1], 35, y); pdf.text(r[2], 110, y); pdf.text(r[3], 135, y); y += 5; }
+      y += 8;
+    };
+    drawTable("home", "CONVOCATORIA LOCAL"); drawTable("away", "CONVOCATORIA VISITANTE");
+    pdf.save("convocatoria.pdf");
+    showToast("PDF de convocatoria descargado");
+  }catch(err){ showToast("Error PDF: "+err.message, "err"); }
+}
+function exportCsvRoster(){
+  const rows = [["Equipo","Nombre equipo","Categoría","Entrenador","Dorsal","Jugador","Posición","Pos2","Pie","Estado"]];
+  for (const team of ["home","away"]){
+    const label = team==="home" ? "Local" : "Visitante"; const t = state.teams[team];
+    if ((state.convoc[team]||[]).length){
+      for (const c of state.convoc[team]){ const rp = getRosterPlayer(team, c.id); if (!rp) continue; rows.push([label, t.name||"", t.category||"", t.coach||"", rp.num, rp.name, POS_LABELS[rp.pos]||rp.pos, POS_LABELS[rp.pos2]||"", rp.foot||"", c.status]); }
+    } else {
+      for (const p of (state.rosters[team]||[])){ rows.push([label, t.name||"", t.category||"", t.coach||"", p.num, p.name, POS_LABELS[p.pos]||p.pos, POS_LABELS[p.pos2]||"", p.foot||"", ""]); }
+    }
+  }
+  const csv = rows.map(r=>r.map(v=>{ const s = String(v==null ? "" : v); return /[",;\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; }).join(";")).join("\n");
+  const blob = new Blob(["\ufeff"+csv], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "nomina.csv";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  showToast("CSV de nómina descargado");
+}
+
+function togglePresent(){
+  document.body.classList.toggle("present");
+  const sidebar = document.getElementById("sidebar"); if (sidebar) sidebar.classList.remove("open","collapsed");
+  const overlay = document.getElementById("overlay"); if (overlay) overlay.classList.remove("show");
+}
+
+/* =========================================================
+   VIDEO 3D
+   ========================================================= */
+let three = null, THREE_LIB = null, THREE_LOADING = null;
+function loadThree(){
+  if (THREE_LIB) return Promise.resolve(THREE_LIB);
+  if (THREE_LOADING) return THREE_LOADING;
+  THREE_LOADING = import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js")
+    .then(mod => { THREE_LIB = mod; return mod; })
+    .catch(err => { THREE_LOADING = null; throw err; });
+  return THREE_LOADING;
+}
+function analyzePlay(){
+  const frames = state.frames;
+  if (frames.length < 2) return [{ type:"info", text:"Se necesitan al menos 2 fotogramas para analizar." }];
+  const events = []; const fLast = frames[frames.length - 1];
+  for (let i = 0; i < frames.length - 1; i++){
+    const a = frames[i], b = frames[i+1];
+    for (const pa of a.players){
+      if (pa.suplente) continue;
+      const pb = b.players.find(p=>p.id===pa.id); if (!pb) continue;
+      const d = Math.hypot(pb.x - pa.x, pb.y - pa.y);
+      if (d > 40) events.push({ type:"movimiento", text:`${pa.name||"Jugador "+pa.num} se mueve ${Math.round(d)} u (fotograma ${i+1} → ${i+2})` });
+    }
+  }
+  const drawings = fLast.drawings || state.drawings || [];
+  for (const d of drawings){
+    if (d.type === "arrow"){
+      const near = findNearestPlayer(fLast.players, d.x1, d.y1);
+      const near2 = findNearestPlayer(fLast.players, d.x2, d.y2);
+      const style = d.style || "solid"; let tipo = "pase";
+      if (style === "dashed") tipo = "desmarque"; else if (style === "double") tipo = "pressing"; else if (style === "wavy") tipo = "curva";
+      events.push({ type: tipo, text:`${tipo.toUpperCase()}: ${near ? (near.name||"J"+near.num) : "origen"} → ${near2 ? (near2.name||"J"+near2.num) : "destino"}` });
+    } else if (d.type === "aerial"){
+      const near = findNearestPlayer(fLast.players, d.x1, d.y1);
+      const near2 = findNearestPlayer(fLast.players, d.x2, d.y2);
+      events.push({ type:"aereo", text:`PASE AÉREO: ${near ? (near.name||"J"+near.num) : "origen"} → ${near2 ? (near2.name||"J"+near2.num) : "destino"}` });
+    } else if (d.type === "curve"){
+      const near = findNearestPlayer(fLast.players, d.x1, d.y1);
+      const near2 = findNearestPlayer(fLast.players, d.x2, d.y2);
+      events.push({ type:"curva", text:`PASE CURVO: ${near ? (near.name||"J"+near.num) : "origen"} → ${near2 ? (near2.name||"J"+near2.num) : "destino"}` });
+    }
+  }
+  const zones = fLast.zones || state.zones || [];
+  for (const z of zones){
+    const label = (z.label || "").toLowerCase(); let tipo = "zona";
+    if (/press|presión|presion/.test(label)) tipo = "pressing";
+    events.push({ type: tipo, text: `ZONA: ${z.label || "sin etiqueta"}` });
+  }
+  if (!events.length) events.push({ type:"info", text:"No se detectaron acciones específicas. El video mostrará el movimiento de los jugadores." });
+  return events.slice(0, 12);
+}
+function findNearestPlayer(players, x, y){
+  let best = null, bestD = Infinity;
+  for (const p of players){ if (p.suplente) continue; const d = Math.hypot(p.x - x, p.y - y); if (d < bestD){ bestD = d; best = p; } }
+  return bestD < 80 ? best : null;
+}
+function renderAnalysis(events){
+  const list = document.getElementById("video3dAnalysisList"); list.innerHTML = "";
+  if (!events.length){ list.innerHTML = '<li style="color:var(--muted);">Sin análisis</li>'; return; }
+  for (const e of events){
+    const li = document.createElement("li");
+    const cls = e.type === "info" ? "movimiento" : e.type;
+    li.innerHTML = `<span class="badge ${cls}">${e.type === "info" ? "INFO" : e.type.toUpperCase()}</span> ${escapeHtml(e.text)}`;
+    list.appendChild(li);
+  }
+}
+async function openVideo3D(){
+  if (state.frames.length < 2){ showToast("Guarda al menos 2 fotogramas para el video 3D", "err"); return; }
+  document.getElementById("video3dModal").classList.add("show");
+  const loadingEl = document.getElementById("video3dLoading");
+  loadingEl.classList.remove("hidden");
+  loadingEl.innerHTML = '<div class="spinner"></div><span>Cargando escena 3D...</span>';
+  renderAnalysis(analyzePlay());
+  try{
+    const THREE = await loadThree();
+    loadingEl.querySelector("span").textContent = "Construyendo escena...";
+    await new Promise(r => setTimeout(r, 50));
+    initThreeScene(THREE);
+    loadingEl.classList.add("hidden");
+  }catch(err){
+    loadingEl.innerHTML = `<span style="color:#fb7185; text-align:center; padding:16px;">No se pudo cargar Three.js.<br>Comprueba tu conexión a internet e inténtalo de nuevo.<br><small style="color:var(--muted);">${escapeHtml(err.message||String(err))}</small></span>`;
+  }
+}
+function closeVideo3D(){
+  document.getElementById("video3dModal").classList.remove("show");
+  if (three){
+    if (three.recTimeout){ clearTimeout(three.recTimeout); three.recTimeout = null; }
+    if (three.recording && three.recorder){ try{ three.recorder.stop(); }catch(e){} }
+    cancelAnimationFrame(three.animationId);
+    if (three.renderer){ three.renderer.dispose(); }
+    three = null;
+  }
+}
+function resizeThree(){
+  if (!three) return;
+  const wrap = document.getElementById("video3dCanvasWrap");
+  const w = wrap.clientWidth || 800, h = wrap.clientHeight || 400;
+  const aspect = w / h, frustumH = 920, frustumW = frustumH * aspect;
+  three.camera.left = -frustumW / 2; three.camera.right = frustumW / 2;
+  three.camera.top = frustumH / 2; three.camera.bottom = -frustumH / 2;
+  three.camera.updateProjectionMatrix();
+  three.renderer.setSize(w, h, false);
+}
+function initThreeScene(THREE){
+  const canvas = document.getElementById("threeCanvas");
+  const wrap = document.getElementById("video3dCanvasWrap");
+  const w = wrap.clientWidth || 800, h = wrap.clientHeight || 400;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, preserveDrawingBuffer:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer.setSize(w, h, false); renderer.shadowMap.enabled = true;
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b1220);
+  const aspect = w / h, frustumH = 920, frustumW = frustumH * aspect;
+  const camera = new THREE.OrthographicCamera(-frustumW/2, frustumW/2, frustumH/2, -frustumH/2, 0.1, 5000);
+  camera.position.set(700, 900, 700); camera.lookAt(0, 0, 0);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+  const dir = new THREE.DirectionalLight(0xffffff, 1.2); dir.position.set(500, 1000, 500); dir.castShadow = true; scene.add(dir);
+  const dir2 = new THREE.DirectionalLight(0x88aaff, 0.4); dir2.position.set(-500, 500, -500); scene.add(dir2);
+  const fieldW = PITCH.w, fieldH = PITCH.h;
+  const field = new THREE.Mesh(new THREE.PlaneGeometry(fieldW, fieldH), new THREE.MeshStandardMaterial({ color: new THREE.Color(settings.grass), roughness: 0.8 }));
+  field.rotation.x = -Math.PI / 2; field.receiveShadow = true; scene.add(field);
+  const lineMat = new THREE.LineBasicMaterial({ color: new THREE.Color(settings.line) });
+  const addLine = (pts) => { scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat)); };
+  const hw = fieldW/2, hh = fieldH/2;
+  addLine([new THREE.Vector3(-hw,0.5,-hh), new THREE.Vector3(hw,0.5,-hh), new THREE.Vector3(hw,0.5,hh), new THREE.Vector3(-hw,0.5,hh), new THREE.Vector3(-hw,0.5,-hh)]);
+  addLine([new THREE.Vector3(0,0.5,-hh), new THREE.Vector3(0,0.5,hh)]);
+  const boxW = 165, boxH = 403.2 / 2;
+  addLine([new THREE.Vector3(-hw,0.5,-boxH), new THREE.Vector3(-hw+boxW,0.5,-boxH), new THREE.Vector3(-hw+boxW,0.5,boxH), new THREE.Vector3(-hw,0.5,boxH)]);
+  addLine([new THREE.Vector3(hw,0.5,-boxH), new THREE.Vector3(hw-boxW,0.5,-boxH), new THREE.Vector3(hw-boxW,0.5,boxH), new THREE.Vector3(hw,0.5,boxH)]);
+  const gDepth = 20, gHalf = 73.2 / 2;
+  addLine([new THREE.Vector3(-hw,0.5,-gHalf), new THREE.Vector3(-hw-gDepth,0.5,-gHalf), new THREE.Vector3(-hw-gDepth,0.5,gHalf), new THREE.Vector3(-hw,0.5,gHalf)]);
+  addLine([new THREE.Vector3(hw,0.5,-gHalf), new THREE.Vector3(hw+gDepth,0.5,-gHalf), new THREE.Vector3(hw+gDepth,0.5,gHalf), new THREE.Vector3(hw,0.5,gHalf)]);
+  const circlePts = [];
+  for (let i = 0; i <= 48; i++){ const a = (i / 48) * Math.PI * 2; circlePts.push(new THREE.Vector3(Math.cos(a) * 90, 0.5, Math.sin(a) * 90)); }
+  addLine(circlePts);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(9, 16, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.1 }));
+  ball.castShadow = true; ball.position.set(0, 12, 0); scene.add(ball);
+  function to3D(px, py){ return { x: (px - (PITCH.x + PITCH.w/2)), z: (py - (PITCH.y + PITCH.h/2)) }; }
+  const frame0 = state.frames[0]; const playerMap = new Map();
+  for (const p of frame0.players){
+    if (p.suplente) continue;
+    const color = p.gk ? settings.gkColor : (p.team==="home" ? settings.homeColor : settings.awayColor);
+    const group = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(20, 20, 52, 16), new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: 0.5 }));
+    body.position.y = 26; body.castShadow = true;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(15, 16, 16), new THREE.MeshStandardMaterial({ color: 0xf2c49b, roughness: 0.6 }));
+    head.position.y = 66; head.castShadow = true;
+    group.add(body, head);
+    const pos = to3D(p.x, p.y); group.position.set(pos.x, 0, pos.z);
+    scene.add(group); playerMap.set(p.id, { group, data:p });
+  }
+  three = { THREE, renderer, scene, camera, playerMap, ball, field, frames: state.frames, t: 0, playing: false, speed: 1, camMode: "iso", animationId: null, recorder: null, chunks: [], recording: false, recTimeout: null, to3D, lastTime: performance.now() };
+  setCameraMode("iso"); animateThree();
+  const playBtn = document.getElementById("video3dPlay");
+  playBtn.textContent = "▶ Reproducir";
+  playBtn.onclick = ()=>{
+    if (!three) return;
+    if (!three.playing && three.t >= three.frames.length - 1) three.t = 0;
+    three.playing = !three.playing;
+    playBtn.textContent = three.playing ? "⏸ Pausar" : "▶ Reproducir";
+  };
+  document.getElementById("video3dSpeed").onchange = (e)=>{ if (three) three.speed = parseFloat(e.target.value) || 1; };
+  document.getElementById("video3dCamera").onchange = (e)=>{ if (three) setCameraMode(e.target.value); };
+  const recBtn = document.getElementById("video3dRec");
+  recBtn.className = "rec"; recBtn.textContent = "⏺ Grabar video"; recBtn.disabled = false;
+  recBtn.onclick = ()=>{ if (!three) return; if (three.recording){ try{ three.recorder.stop(); }catch(e){} return; } startRecording(); };
+  document.getElementById("video3dStatus").textContent = "Listo";
+}
+function setCameraMode(mode){
+  if (!three) return; three.camMode = mode; const cam = three.camera;
+  if (mode === "iso") cam.position.set(700, 900, 700);
+  else if (mode === "top") cam.position.set(0, 1400, 1);
+  else if (mode === "side") cam.position.set(0, 500, 900);
+  cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
+}
+function animateThree(){
+  if (!three) return;
+  const now = performance.now(); const dt = (now - three.lastTime) / 1000; three.lastTime = now;
+  if (three.playing){
+    three.t += dt * three.speed * 1.2;
+    if (three.t >= three.frames.length - 1){ three.t = three.frames.length - 1; three.playing = false; document.getElementById("video3dPlay").textContent = "▶ Reproducir"; }
+  }
+  const idx = Math.floor(three.t), frac = three.t - idx;
+  const fA = three.frames[Math.min(idx, three.frames.length - 1)];
+  const fB = three.frames[Math.min(idx + 1, three.frames.length - 1)];
+  for (const [id, info] of three.playerMap){
+    const pA = fA.players.find(p=>p.id===id); if (!pA) continue;
+    const pB = fB.players.find(p=>p.id===id) || pA;
+    const pos = three.to3D(pA.x + (pB.x - pA.x) * frac, pA.y + (pB.y - pA.y) * frac);
+    info.group.position.set(pos.x, 0, pos.z);
+  }
+  updateBall(three.t, fA, fB, frac);
+  three.renderer.render(three.scene, three.camera);
+  three.animationId = requestAnimationFrame(animateThree);
+}
+function updateBall(t, fA, fB, frac){
+  if (!three) return;
+  const drawings = (fA.drawings || []).concat(fB.drawings || []);
+  const arrows = drawings.filter(d => d.type === "arrow" || d.type === "aerial" || d.type === "curve");
+  if (!arrows.length){
+    if (fA.ball && fB.ball){
+      const bx = fA.ball.x + (fB.ball.x - fA.ball.x) * frac;
+      const by = fA.ball.y + (fB.ball.y - fA.ball.y) * frac;
+      const pos = three.to3D(bx, by);
+      three.ball.position.set(pos.x, 12, pos.z);
+    } else {
+      three.ball.position.set(0, 12, 0);
+    }
+    return;
+  }
+  const total = Math.max(1, three.frames.length - 1);
+  const progress = clamp(t / total, 0, 0.9999);
+  const arrowIdx = Math.floor(progress * arrows.length);
+  const arrow = arrows[Math.min(arrowIdx, arrows.length - 1)];
+  const localP = (progress * arrows.length) - arrowIdx;
+  let x, y, h;
+  if (arrow.type === "aerial"){
+    const mx = (arrow.x1 + arrow.x2)/2, my = (arrow.y1 + arrow.y2)/2;
+    const dist = Math.hypot(arrow.x2 - arrow.x1, arrow.y2 - arrow.y1);
+    const nx = -(arrow.y2 - arrow.y1) / (dist || 1), ny = (arrow.x2 - arrow.x1) / (dist || 1);
+    const arcH = Math.min(140, Math.max(60, dist * 0.35));
+    const cx = mx + nx * arcH, cy = my + ny * arcH;
+    const u = 1 - localP;
+    x = u*u*arrow.x1 + 2*u*localP*cx + localP*localP*arrow.x2;
+    y = u*u*arrow.y1 + 2*u*localP*cy + localP*localP*arrow.y2;
+    h = 12 + Math.sin(localP * Math.PI) * 120;
+  } else if (arrow.type === "curve"){
+    const cx = arrow.cx || (arrow.x1 + arrow.x2)/2, cy = arrow.cy || (arrow.y1 + arrow.y2)/2 - 80;
+    const u = 1 - localP;
+    x = u*u*arrow.x1 + 2*u*localP*cx + localP*localP*arrow.x2;
+    y = u*u*arrow.y1 + 2*u*localP*cy + localP*localP*arrow.y2;
+    h = 15;
+  } else {
+    x = arrow.x1 + (arrow.x2 - arrow.x1) * localP; y = arrow.y1 + (arrow.y2 - arrow.y1) * localP; h = 15;
+  }
+  const pos = three.to3D(x, y); three.ball.position.set(pos.x, h, pos.z);
+}
+function startRecording(){
+  if (!three) return;
+  try{
+    const stream = three.renderer.domElement.captureStream(30);
+    const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : (MediaRecorder.isTypeSupported("video/webm;codecs=vp8") ? "video/webm;codecs=vp8" : "video/webm");
+    const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4_000_000 });
+    three.chunks = [];
+    recorder.ondataavailable = e => { if (e.data.size > 0) three.chunks.push(e.data); };
+    recorder.onstop = ()=>{
+      if (!three) return;
+      if (three.recTimeout){ clearTimeout(three.recTimeout); three.recTimeout = null; }
+      three.recording = false;
+      const recBtn = document.getElementById("video3dRec");
+      recBtn.textContent = "⏺ Grabar video"; recBtn.classList.remove("recording"); recBtn.classList.add("rec");
+      document.getElementById("video3dStatus").textContent = "Video listo";
+      const blob = new Blob(three.chunks, { type: "video/webm" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = "jugada-3d.webm";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(()=>URL.revokeObjectURL(url), 5000);
+      showToast("Video 3D WebM descargado");
+    };
+    recorder.start();
+    three.recording = true; three.recorder = recorder; three.t = 0; three.playing = true; three.speed = 1;
+    document.getElementById("video3dSpeed").value = "1";
+    document.getElementById("video3dPlay").textContent = "⏸ Pausar";
+    const recBtn = document.getElementById("video3dRec");
+    recBtn.textContent = "⏹ Detener"; recBtn.classList.add("recording");
+    document.getElementById("video3dStatus").textContent = "Grabando...";
+    const totalDuration = ((three.frames.length - 1) / 1.2) * 1000 + 500;
+    three.recTimeout = setTimeout(()=>{ if (three && three.recording){ try{ three.recorder.stop(); }catch(e){} } }, totalDuration);
+  }catch(err){ showToast("No se pudo iniciar la grabación: " + err.message, "err"); }
+}
+
+/* =========================================================
+   INIT PRINCIPAL
+   ========================================================= */
+function init(){
+  checkLicenseOnStart();
+
+  loadProjects();
+  if (!projects.length){
+    const p = createProject("Proyecto 1");
+    p.state = {
+      rosters: { home:[], away:[] },
+      convoc:  { home:[], away:[] },
+      teams: {
+        home:{ name:"Local", category:"", coach:"", logo:null },
+        away:{ name:"Visitante", category:"", coach:"", logo:null }
+      },
+      match: { rival:"", date:"", field:"" },
+      players: [ ...makeTeam("home", settings.homeFormation), ...makeTeam("away", settings.awayFormation) ],
+      ball: { x: PITCH.x + PITCH.w/2, y: PITCH.y + PITCH.h/2 },
+      drawings: [], zones: [], frames: []
+    };
+    p.settings = deepClone(settings);
+    currentProjectId = p.id;
+  } else if (!currentProjectId){
+    currentProjectId = projects[0].id;
+  }
+
+  initUI();
+  openProject(currentProjectId);
+  renderProjectsGrid();
+  updateLicenseInfoBox();
+  applyViewportTransform();
+}
+
+if (document.readyState === "loading"){
+  document.addEventListener("DOMContentLoaded", init);
+} else {
+  init();
+}
+
+})();
+</script>
+</body>
+</html>
